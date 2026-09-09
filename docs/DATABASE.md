@@ -1,0 +1,106 @@
+# Skema Database — Fondasi
+
+Target database: **MariaDB 10.4.24** (bawaan Laragon). Sumber kebenaran skema ada di [`database/schema.sql`](../database/schema.sql). Dokumen ini menjelaskan relasi dan cara kerja hak aksesnya.
+
+## Pengguna & Hak Akses
+
+**`roles`** — daftar peran (Owner, Admin, Kasir, Gudang, Sales, atau role tambahan yang dibuat sendiri).
+- `is_system = 1` menandai role bawaan (Owner, Admin) yang tidak bisa dihapus dari UI.
+
+**`users`** — akun login, terhubung ke `roles.id`. Password disimpan sebagai hash bcrypt (`password_hash`), bukan plain text.
+
+**`role_permissions`** — matriks hak akses per role per modul.
+- `module_key` mengacu ke key modul yang didefinisikan di [`application/config/menu.php`](../application/config/menu.php) (mis. `produk`, `gudang`, `user`, `role`, dst).
+- Empat kolom boolean: `can_view`, `can_add`, `can_edit`, `can_delete`.
+- Saat user login, seluruh permission role-nya dimuat sekali ke session (lihat `Auth::attempt()` di `application/libraries/Auth.php`) — bukan query ulang setiap halaman. Bila hak akses sebuah role diubah, user dengan role yang sedang login akan langsung mendapat permission baru lewat `Auth::refresh_permissions()` (dipanggil otomatis dari `Role::permissions()` bila role yang diedit adalah role milik user yang sedang login).
+
+**`activity_logs`** — jejak audit setiap login, logout, dan operasi tambah/ubah/hapus data. `username` disimpan terpisah dari `user_id` agar log tetap terbaca meskipun user penyebabnya sudah dihapus.
+
+### Menambah modul baru ke sistem hak akses
+
+1. Tambahkan entri baru di `application/config/menu.php` (bagian `$config['menu']`) dengan `key` unik.
+2. Tambahkan baris `role_permissions` untuk role yang relevan (lewat UI *Role & Hak Akses → Hak Akses*, tidak perlu SQL manual).
+3. Di controller modul baru, panggil `$this->require_permission('key_modul', 'view'|'add'|'edit'|'delete')` sebelum aksi terkait dijalankan.
+
+## Master Data
+
+| Tabel        | Keterangan |
+|--------------|------------|
+| `produk`     | Jenis, merek, kemasan, satuan, harga beli/jual, dan stok minimum per produk semen. `stok_minimum` akan dipakai modul Persediaan untuk notifikasi stok hampir habis. |
+| `gudang`     | Lokasi gudang/cabang. Modul Persediaan & Pembelian akan mereferensikan `gudang.id`. |
+| `pelanggan`  | Toko bangunan, proyek, atau perorangan. `limit_kredit` akan dipakai modul Penjualan untuk validasi penjualan kredit/tempo. |
+| `supplier`   | Pabrik atau agen semen, sumber pembelian. |
+| `armada`     | Kendaraan & sopir pengiriman (opsional, dipakai modul Penjualan/Surat Jalan). |
+
+Semua tabel master memakai kolom `kode` unik yang di-generate otomatis oleh model masing-masing (`generate_kode()`), serta `status` (`active`/`inactive`) untuk soft-disable tanpa harus menghapus data yang mungkin sudah dipakai transaksi.
+
+## Pembelian & Ledger Stok
+
+Sumber kebenaran: [`database/02_pembelian.sql`](../database/02_pembelian.sql). Empat tabel transaksi + dua tabel ledger stok yang dipakai bersama lintas modul.
+
+| Tabel | Keterangan |
+|-------|------------|
+| `purchase_orders` + `purchase_order_items` | PO ke supplier. Status: `draft → dikirim → diterima_sebagian/selesai` (atau `batal`). `qty_diterima` pada tiap item ter-update otomatis saat barang diterima — status header dihitung ulang dari situ, bukan disetel manual. |
+| `penerimaan_barang` + `penerimaan_barang_items` | Pencatatan barang masuk terhadap satu PO, boleh parsial/bertahap. Setiap baris item memicu penambahan `stok`, entri `kartu_stok`, dan kontribusi ke `hutang_supplier` — semua dalam satu transaksi DB (`Penerimaan_model::proses()`). |
+| `hutang_supplier` + `pembayaran_hutang` | Satu baris hutang dibuat otomatis per penerimaan barang (`jumlah` = total nilai barang diterima, `jatuh_tempo` = tanggal terima + 30 hari). Pembayaran dicicil lewat `pembayaran_hutang`; `status` (`belum_lunas`/`lunas_sebagian`/`lunas`) dihitung ulang setiap pembayaran masuk. |
+| `stok` | Saldo berjalan per `(gudang_id, produk_id)` — satu baris per kombinasi, di-upsert setiap ada pergerakan. Dibaca modul Penjualan (nanti) untuk validasi stok keluar, dan modul Persediaan (nanti) untuk mutasi antar gudang & stok opname. |
+| `kartu_stok` | Ledger historis tiap pergerakan (`tipe`: masuk/keluar/penyesuaian) lengkap dengan `saldo_akhir` dan `referensi` (no. dokumen sumber) — dasar untuk laporan kartu stok. |
+
+Hak akses baru: `purchase_order`, `penerimaan_barang`, `hutang_supplier`, `stok` — didaftarkan di `application/config/menu.php` grup **Pembelian**. Role **Gudang** diberi akses lihat PO + tambah penerimaan barang + lihat stok, tapi tidak ke hutang supplier (domain finance/owner).
+
+## Penjualan
+
+Sumber kebenaran: [`database/03_penjualan.sql`](../database/03_penjualan.sql). Berbeda dari Pembelian, satu Order Penjualan diproses langsung secara utuh (tidak ada penerimaan bertahap) — tapi Retur tetap bisa parsial.
+
+| Tabel | Keterangan |
+|-------|------------|
+| `sales_orders` + `sales_order_items` | Order ke pelanggan dari satu gudang sumber. Status: `draft → selesai` (atau `batal`, hanya dari draft). `jenis_bayar` (`tunai`/`kredit`) menentukan apakah piutang dibuat saat diproses. `qty_retur` pada tiap item naik otomatis saat ada retur. |
+| `piutang_pelanggan` + `pembayaran_piutang` | Satu baris piutang dibuat otomatis saat order **kredit** diproses (`jumlah` = total order, `jatuh_tempo` = +30 hari) — polanya identik dengan `hutang_supplier` di modul Pembelian. Dicicil lewat `pembayaran_piutang`. |
+| `retur_penjualan` + `retur_penjualan_items` | Retur terhadap satu order yang sudah **selesai**, boleh parsial per produk (dibatasi `qty − qty_retur` sisa yang sah). Setiap retur mengembalikan `stok` (+`kartu_stok` tipe masuk) dan, bila order asalnya kredit, mengurangi `jumlah` pada `piutang_pelanggan` terkait. |
+
+Aksi **"Proses Order"** (`SalesOrder_model::proses()`) adalah satu transaksi DB yang: mengurangi `stok` + mencatat `kartu_stok` (tipe keluar) untuk tiap item, menandai order `selesai`, dan — bila kredit — membuat baris `piutang_pelanggan`. Validasi kecukupan stok (`cek_kecukupan_stok()`) dijalankan **sebelum** transaksi dimulai, jadi order gagal diproses secara bersih (tanpa perubahan apa pun) bila stok kurang, dengan pesan yang menyebutkan produk & jumlah yang kurang.
+
+Invoice dan surat jalan **bukan tabel terpisah** — keduanya adalah halaman cetak (`sales_order/invoice.php`, `sales_order/surat_jalan.php`) yang merender data `sales_orders` apa adanya, dibuka di tab baru dan dicetak lewat dialog print browser (Ctrl+P / Simpan sebagai PDF). Export PDF terprogram (mis. via DomPDF) menyusul di modul Laporan.
+
+Hak akses baru: `sales_order`, `piutang_pelanggan`, `retur_penjualan`. Kasir & Sales mendapat akses penuh order+retur tapi hanya lihat piutang; Gudang hanya lihat order (untuk konteks pengiriman).
+
+## Persediaan Lanjutan
+
+Sumber kebenaran: [`database/04_persediaan.sql`](../database/04_persediaan.sql). Kedua fitur ini murni memindahkan/mengoreksi saldo `stok` yang sudah ada — tidak ada tabel baru untuk stok itu sendiri, keduanya menulis ke `stok` + `kartu_stok` yang sama dipakai Pembelian &amp; Penjualan.
+
+| Tabel | Keterangan |
+|-------|------------|
+| `mutasi_stok` + `mutasi_stok_items` | Transfer antar gudang. Status: `draft → selesai` (atau `batal`, hanya dari draft) — pola identik dengan Order Penjualan (diproses utuh, divalidasi kecukupan stok gudang asal dulu, bukan bertahap). Satu baris item menghasilkan **dua** entri `kartu_stok`: `keluar` di gudang asal, `masuk` di gudang tujuan, dengan `referensi` yang sama. |
+| `stok_opname` + `stok_opname_items` | Penyesuaian stok fisik per gudang. Tidak berstatus draft — begitu disimpan, langsung diterapkan (`StokOpname_model::proses()`) dalam satu transaksi. Tiap baris menyimpan `qty_sistem` (saldo saat opname dibuat), `qty_fisik` (hasil hitung), dan `selisih`; hanya baris dengan selisih &ne; 0 yang menulis ke `stok` (di-set langsung ke `qty_fisik`, bukan ditambah/dikurangi) dan `kartu_stok` (tipe `penyesuaian`). |
+
+**Notifikasi stok minimum** bukan tabel — `Stok_model::get_low_stock()` membandingkan `stok.qty` terhadap `produk.stok_minimum` langsung via query (`WHERE stok.qty <= produk.stok_minimum`), ditampilkan sebagai kartu peringatan di Dashboard dan badge "Stok Menipis" di halaman Kartu Stok. Threshold-nya adalah kolom `stok_minimum` yang sudah ada di `produk` sejak fondasi.
+
+Hak akses baru: `mutasi_stok`, `stok_opname`. Keduanya didaftarkan di `application/config/menu.php` grup **Persediaan** bersama `stok` (Kartu Stok, yang sebelumnya berada di grup Pembelian — dipindah karena secara konsep memang milik Persediaan; `module_key`-nya tidak berubah jadi tidak perlu migrasi data). Role **Gudang** mendapat akses penuh operasional (view/add/edit) di kedua modul, konsisten dengan perannya di Pembelian.
+
+## Keuangan
+
+Sumber kebenaran: [`database/05_keuangan.sql`](../database/05_keuangan.sql). Satu tabel saja — bukan `kas_masuk`/`kas_keluar` terpisah seperti draf rencana awal, melainkan satu buku kas (`kas`) dengan kolom `tipe` (`masuk`/`keluar`), karena keduanya perlu berbagi satu urutan `saldo_akhir` yang berjalan.
+
+| Tabel | Keterangan |
+|-------|------------|
+| `kas` | Buku kas tunggal. `saldo_akhir` adalah saldo berjalan (running balance) — dihitung ulang setiap baris baru lewat `Kas_model::catat()`, bukan disimpan sebagai total terpisah. `referensi` diisi otomatis (`no_so`/`no_piutang`/`no_hutang`) untuk baris yang dibuat sistem, `NULL` untuk input manual. |
+
+**Tiga baris kode di model lain dipanggil otomatis** — inilah bagian paling penting dari modul ini, bukan tabelnya sendiri:
+- `SalesOrder_model::proses()` — order **tunai** yang diproses memanggil `Kas_model::catat('masuk', 'penjualan_tunai', ...)` (order kredit tetap membuat `piutang_pelanggan` seperti sebelumnya, tidak keduanya).
+- `PiutangPelanggan_model::bayar()` — tiap pembayaran piutang memanggil `Kas_model::catat('masuk', 'pembayaran_piutang', ...)`.
+- `HutangSupplier_model::bayar()` — tiap pembayaran hutang memanggil `Kas_model::catat('keluar', 'pembayaran_hutang', ...)`.
+
+Ketiganya dipanggil **di dalam** transaksi DB (`trans_start()`/`trans_complete()`) milik masing-masing model, jadi baris `kas` ikut rollback bila ada langkah lain yang gagal — tidak pernah tercatat kas tanpa transaksi sumbernya, atau sebaliknya.
+
+Input manual (mis. setor modal, biaya operasional) tersedia lewat halaman Kas sendiri, dengan `referensi = NULL`. Karena `saldo_akhir` adalah rantai berjalan, penghapusan **hanya diizinkan untuk baris paling akhir** (`MAX(id)`) — menghapus baris di tengah akan membuat semua `saldo_akhir` sesudahnya salah, jadi `Kas::delete()` menolak selain baris terakhir, dan menolak baris manapun yang punya `referensi` (harus dikoreksi lewat pembatalan transaksi sumbernya, bukan dihapus langsung dari sini).
+
+Hak akses baru: `kas`. Kasir mendapat lihat+tambah (mencatat kas harian) tapi tidak hapus; hapus hanya untuk Owner/Admin.
+
+## Rencana Tabel Modul Berikutnya (belum dibuat)
+
+- **Laporan**: tidak menambah tabel transaksi baru — seluruh data transaksi sudah tersedia di modul-modul sebelumnya. Akan menambah dependency export (mis. DomPDF/PhpSpreadsheet) untuk PDF/Excel.
+
+## Kredensial Default
+
+- Database: `db_semen_app`
+- User awal: `admin` / `admin123` (role **Owner**, akses penuh) — wajib diganti setelah login pertama.

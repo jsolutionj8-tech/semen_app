@@ -1,0 +1,1142 @@
+<title>Dokumentasi Semen App</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@600;700;800&family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
+<style>
+	:root{
+		--ink:#182530;
+		--ink-soft:#4c5c6f;
+		--ink-faint:#7c8ba0;
+		--paper:#eef1f5;
+		--surface:#ffffff;
+		--surface-2:#f5f7fa;
+		--line:#dde2e9;
+		--accent:#e8710a;
+		--accent-deep:#b85708;
+		--accent-soft:#fbe4cf;
+		--accent-ink:#5a3212;
+		--good:#157a4f;
+		--good-soft:#e0f3ea;
+		--pending:#5c6f84;
+		--pending-soft:#e7ebf0;
+		--shadow:0 1px 2px rgba(24,37,48,.05), 0 8px 24px -16px rgba(24,37,48,.18);
+	}
+	@media (prefers-color-scheme: dark){
+		:root:not([data-theme="light"]){
+			--ink:#eef1f5;
+			--ink-soft:#a9b7c6;
+			--ink-faint:#71818f;
+			--paper:#131b22;
+			--surface:#1b252e;
+			--surface-2:#212c36;
+			--line:#2b3743;
+			--accent:#f0862a;
+			--accent-deep:#ffab5c;
+			--accent-soft:#3a2413;
+			--accent-ink:#f6cda3;
+			--good:#4fcf9a;
+			--good-soft:#183227;
+			--pending:#93a3b3;
+			--pending-soft:#232e39;
+			--shadow:0 1px 2px rgba(0,0,0,.3), 0 8px 28px -16px rgba(0,0,0,.5);
+		}
+	}
+	:root[data-theme="dark"]{
+		--ink:#eef1f5;
+		--ink-soft:#a9b7c6;
+		--ink-faint:#71818f;
+		--paper:#131b22;
+		--surface:#1b252e;
+		--surface-2:#212c36;
+		--line:#2b3743;
+		--accent:#f0862a;
+		--accent-deep:#ffab5c;
+		--accent-soft:#3a2413;
+		--accent-ink:#f6cda3;
+		--good:#4fcf9a;
+		--good-soft:#183227;
+		--pending:#93a3b3;
+		--pending-soft:#232e39;
+		--shadow:0 1px 2px rgba(0,0,0,.3), 0 8px 28px -16px rgba(0,0,0,.5);
+	}
+
+	*{box-sizing:border-box;}
+	body{
+		margin:0;
+		background:var(--paper);
+		color:var(--ink);
+		font-family:"IBM Plex Sans", ui-sans-serif, system-ui, "Segoe UI", sans-serif;
+		font-size:16px;
+		line-height:1.6;
+		-webkit-font-smoothing:antialiased;
+	}
+	.mono{font-family:"IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;}
+	h1,h2,h3{
+		font-family:"Big Shoulders Display", "Arial Narrow", sans-serif;
+		font-weight:800;
+		text-transform:uppercase;
+		letter-spacing:.02em;
+		text-wrap:balance;
+		color:var(--ink);
+		margin:0;
+	}
+	a{color:var(--accent-deep);}
+	:root[data-theme="dark"] a, @media (prefers-color-scheme:dark){ a{color:var(--accent-deep);} }
+	code{font-family:"IBM Plex Mono", monospace; font-size:.92em;}
+
+	/* ---------- Masthead ---------- */
+	.masthead{
+		border-bottom:1px solid var(--line);
+		background:var(--surface);
+	}
+	.masthead-inner{
+		max-width:1180px;
+		margin:0 auto;
+		padding:2.75rem 1.5rem 2.25rem;
+		display:flex;
+		flex-direction:column;
+		gap:1.25rem;
+	}
+	.brandmark{
+		display:flex;
+		align-items:center;
+		gap:.65rem;
+	}
+	.brandmark svg{flex-shrink:0;}
+	.brandmark span{
+		font-family:"IBM Plex Mono", monospace;
+		font-size:.78rem;
+		font-weight:600;
+		letter-spacing:.16em;
+		text-transform:uppercase;
+		color:var(--ink-faint);
+	}
+	.masthead h1{
+		font-size:clamp(2.1rem, 4.2vw, 3.1rem);
+		line-height:1.02;
+	}
+	.masthead .lede{
+		max-width:62ch;
+		color:var(--ink-soft);
+		font-size:1.05rem;
+		margin-top:.35rem;
+	}
+	.meta-strip{
+		display:flex;
+		flex-wrap:wrap;
+		gap:.55rem;
+		margin-top:.5rem;
+	}
+	.pill{
+		display:inline-flex;
+		align-items:center;
+		gap:.4em;
+		padding:.32em .75em;
+		border-radius:100px;
+		font-family:"IBM Plex Mono", monospace;
+		font-size:.76rem;
+		font-weight:500;
+		border:1px solid var(--line);
+		background:var(--surface-2);
+		color:var(--ink-soft);
+		white-space:nowrap;
+	}
+	.pill b{color:var(--ink); font-weight:600;}
+	.pill.accent{
+		background:var(--accent-soft);
+		border-color:transparent;
+		color:var(--accent-ink);
+	}
+
+	/* ---------- Shell / layout ---------- */
+	.doc-shell{
+		max-width:1180px;
+		margin:0 auto;
+		padding:3rem 1.5rem 5rem;
+		display:grid;
+		grid-template-columns:216px minmax(0,1fr);
+		gap:3.25rem;
+		align-items:start;
+	}
+	.toc{
+		position:sticky;
+		top:1.75rem;
+		display:flex;
+		flex-direction:column;
+		gap:.05rem;
+		border-left:2px solid var(--line);
+		padding-left:1rem;
+	}
+	.toc-label{
+		font-family:"IBM Plex Mono", monospace;
+		font-size:.7rem;
+		letter-spacing:.14em;
+		text-transform:uppercase;
+		color:var(--ink-faint);
+		margin-bottom:.6rem;
+	}
+	.toc a{
+		font-size:.86rem;
+		color:var(--ink-soft);
+		text-decoration:none;
+		padding:.32rem 0;
+		border-left:2px solid transparent;
+		margin-left:-1.1rem;
+		padding-left:1rem;
+	}
+	.toc a:hover{color:var(--accent-deep);}
+	.toc a b{
+		font-family:"IBM Plex Mono", monospace;
+		color:var(--ink-faint);
+		font-weight:500;
+		margin-right:.5em;
+	}
+
+	main{min-width:0;}
+	section{
+		padding-top:2.4rem;
+		margin-top:2.4rem;
+		border-top:1px solid var(--line);
+	}
+	section:first-of-type{border-top:none; margin-top:0; padding-top:0;}
+	.eyebrow{
+		font-family:"IBM Plex Mono", monospace;
+		font-size:.76rem;
+		font-weight:600;
+		letter-spacing:.14em;
+		text-transform:uppercase;
+		color:var(--accent-deep);
+		margin-bottom:.6rem;
+		display:block;
+	}
+	section h2{font-size:clamp(1.4rem,2.6vw,1.85rem); margin-bottom:1rem;}
+	section h3{
+		font-size:1.02rem;
+		text-transform:none;
+		letter-spacing:0;
+		font-weight:700;
+		margin:1.6rem 0 .6rem;
+	}
+	p{max-width:70ch; color:var(--ink-soft);}
+	p.tight{margin:.4rem 0 1rem;}
+	ul.plain, ol.plain{max-width:70ch; color:var(--ink-soft); padding-left:1.3rem;}
+	ul.plain li, ol.plain li{margin-bottom:.4rem;}
+	ol.steps{
+		max-width:68ch;
+		padding-left:0;
+		list-style:none;
+		counter-reset:step;
+		display:flex;
+		flex-direction:column;
+		gap:.85rem;
+	}
+	ol.steps li{
+		counter-increment:step;
+		position:relative;
+		padding-left:2.5rem;
+		color:var(--ink-soft);
+	}
+	ol.steps li::before{
+		content:counter(step);
+		position:absolute;
+		left:0; top:.05rem;
+		width:1.7rem; height:1.7rem;
+		border-radius:6px;
+		background:var(--accent-soft);
+		color:var(--accent-ink);
+		font-family:"IBM Plex Mono", monospace;
+		font-weight:600;
+		font-size:.85rem;
+		display:flex; align-items:center; justify-content:center;
+	}
+	ol.steps strong{color:var(--ink);}
+
+	/* ---------- Tables ---------- */
+	.table-wrap{overflow-x:auto; margin:1rem 0 1.5rem;}
+	table{
+		border-collapse:collapse;
+		width:100%;
+		min-width:480px;
+		font-size:.92rem;
+	}
+	table caption{
+		text-align:left;
+		font-family:"IBM Plex Mono", monospace;
+		font-size:.76rem;
+		letter-spacing:.08em;
+		text-transform:uppercase;
+		color:var(--ink-faint);
+		margin-bottom:.5rem;
+	}
+	th{
+		text-align:left;
+		font-size:.74rem;
+		letter-spacing:.06em;
+		text-transform:uppercase;
+		color:var(--ink-faint);
+		font-weight:600;
+		padding:.55rem .8rem;
+		border-bottom:1px solid var(--line);
+		white-space:nowrap;
+	}
+	td{
+		padding:.6rem .8rem;
+		border-bottom:1px solid var(--line);
+		color:var(--ink-soft);
+		vertical-align:top;
+	}
+	tr:last-child td{border-bottom:none;}
+	td.ink{color:var(--ink); font-weight:600;}
+	td code{color:var(--ink);}
+
+	.status-pill{
+		display:inline-flex;
+		align-items:center;
+		gap:.4em;
+		padding:.22em .65em;
+		border-radius:100px;
+		font-size:.76rem;
+		font-weight:600;
+		white-space:nowrap;
+	}
+	.status-pill.done{background:var(--good-soft); color:var(--good);}
+	.status-pill.pending{background:var(--pending-soft); color:var(--pending);}
+	.status-pill::before{content:""; width:.45em; height:.45em; border-radius:50%; background:currentColor;}
+
+	/* ---------- Card grids ---------- */
+	.grid{
+		display:grid;
+		grid-template-columns:repeat(auto-fill, minmax(230px,1fr));
+		gap:1rem;
+		margin:1.1rem 0 1.6rem;
+	}
+	.card{
+		background:var(--surface);
+		border:1px solid var(--line);
+		border-radius:10px;
+		padding:1.1rem 1.2rem;
+		box-shadow:var(--shadow);
+	}
+	.card h4{
+		font-family:"IBM Plex Mono", monospace;
+		font-size:.92rem;
+		font-weight:600;
+		color:var(--ink);
+		margin:0 0 .3rem;
+	}
+	.card p{font-size:.86rem; margin:0 0 .6rem; color:var(--ink-soft);}
+	.card ul{
+		list-style:none; padding:0; margin:0;
+		display:flex; flex-direction:column; gap:.25rem;
+		font-family:"IBM Plex Mono", monospace;
+		font-size:.78rem;
+		color:var(--ink-faint);
+	}
+	.card ul li b{color:var(--ink-soft); font-weight:500;}
+
+	.role-card{
+		background:var(--surface);
+		border:1px solid var(--line);
+		border-left:3px solid var(--accent);
+		border-radius:8px;
+		padding:1rem 1.15rem;
+	}
+	.role-card h4{
+		font-family:"Big Shoulders Display", sans-serif;
+		font-weight:700;
+		text-transform:uppercase;
+		letter-spacing:.02em;
+		font-size:1.05rem;
+		margin:0 0 .5rem;
+		color:var(--ink);
+	}
+	.role-card dl{margin:0; display:flex; flex-direction:column; gap:.3rem;}
+	.role-card dt{
+		font-family:"IBM Plex Mono", monospace;
+		font-size:.72rem;
+		text-transform:uppercase;
+		letter-spacing:.06em;
+		color:var(--ink-faint);
+		display:inline;
+	}
+	.role-card dd{margin:0 0 .25rem; display:inline; font-size:.86rem; color:var(--ink-soft);}
+	.role-card .rowline{margin-bottom:.35rem;}
+
+	/* ---------- Callout ---------- */
+	.callout{
+		background:var(--accent-soft);
+		border:1px solid transparent;
+		border-radius:10px;
+		padding:1.1rem 1.3rem;
+		max-width:68ch;
+		margin:1.2rem 0;
+	}
+	.callout .eyebrow{color:var(--accent-ink); opacity:.85;}
+	.callout p{color:var(--accent-ink); margin:0;}
+	.callout code{
+		background:rgba(0,0,0,.08);
+		padding:.1em .4em;
+		border-radius:4px;
+	}
+
+	/* ---------- Diagram ---------- */
+	figure.diagram{
+		margin:1.4rem 0 1.8rem;
+		background:var(--surface);
+		border:1px solid var(--line);
+		border-radius:10px;
+		padding:1.2rem 1.1rem .9rem;
+	}
+	figure.diagram svg{width:100%; height:auto; display:block; color:var(--ink-soft);}
+	figure.diagram .arrow-label{font-size:11px; fill:var(--ink-faint); font-family:"IBM Plex Mono", monospace;}
+	figure.diagram .node-label{font-size:12.5px; fill:var(--ink); font-family:"IBM Plex Sans", sans-serif; font-weight:600;}
+	figure.diagram .node-sub{font-size:10.5px; fill:var(--ink-faint); font-family:"IBM Plex Mono", monospace;}
+	figcaption{
+		font-size:.82rem;
+		color:var(--ink-faint);
+		margin-top:.7rem;
+		max-width:60ch;
+	}
+
+	footer.doc-footer{
+		max-width:1180px;
+		margin:0 auto;
+		padding:2.5rem 1.5rem 3.5rem;
+		border-top:1px solid var(--line);
+		color:var(--ink-faint);
+		font-size:.82rem;
+		display:flex;
+		flex-wrap:wrap;
+		gap:.5rem 1.5rem;
+		justify-content:space-between;
+	}
+	footer.doc-footer .mono{color:var(--ink-faint);}
+
+	@media (max-width:860px){
+		.doc-shell{grid-template-columns:1fr; gap:1.5rem;}
+		.toc{
+			position:static;
+			border-left:none;
+			border-bottom:1px solid var(--line);
+			padding-left:0;
+			padding-bottom:1rem;
+			flex-direction:row;
+			flex-wrap:wrap;
+			gap:.4rem .9rem;
+		}
+		.toc-label{width:100%;}
+		.toc a{margin-left:0; padding-left:0; border-left:none;}
+	}
+</style>
+
+<header class="masthead">
+	<div class="masthead-inner">
+		<div class="brandmark">
+			<svg width="30" height="30" viewBox="0 0 30 30" role="img" aria-label="Lambang Semen App">
+				<rect x="1" y="16" width="9" height="7" rx="1" fill="var(--accent)"/>
+				<rect x="10.5" y="16" width="9" height="7" rx="1" fill="var(--ink)"/>
+				<rect x="20" y="16" width="9" height="7" rx="1" fill="var(--accent)"/>
+				<rect x="5.5" y="7.5" width="9" height="7" rx="1" fill="var(--ink)"/>
+				<rect x="15" y="7.5" width="9" height="7" rx="1" fill="var(--accent)"/>
+			</svg>
+			<span>Semen App &middot; Dokumentasi Sistem</span>
+		</div>
+		<h1>Sistem Informasi Manajemen<br>Distribusi Semen</h1>
+		<p class="lede">Dokumentasi teknis dan panduan penggunaan untuk sistem yang sudah dibangun: autentikasi &amp; hak akses berjenjang, lima modul master data, dan modul Pembelian, Penjualan, Persediaan Lanjutan &amp; Keuangan &mdash; seluruh cakupan permintaan awal, kecuali Laporan. Merangkum <code>README.md</code>, <code>docs/DATABASE.md</code>, dan <code>docs/PANDUAN_PENGGUNA.md</code> dalam satu halaman.</p>
+		<div class="meta-strip">
+			<span class="pill accent">Fondasi &ndash; Keuangan: <b>Selesai</b></span>
+			<span class="pill">Framework <b>CodeIgniter 3.1.13</b></span>
+			<span class="pill">Basis Data <b>MariaDB 10.4.24</b></span>
+			<span class="pill">PHP <b>7.4.33 &amp; 8.3.30</b></span>
+			<span class="pill">Diperbarui <b>10 Sep 2026</b></span>
+		</div>
+	</div>
+</header>
+
+<div class="doc-shell">
+	<nav class="toc" aria-label="Daftar isi">
+		<span class="toc-label">Daftar Isi</span>
+		<a href="#tujuan"><b>1</b>Maksud &amp; Tujuan</a>
+		<a href="#cakupan"><b>2</b>Cakupan &amp; Status Modul</a>
+		<a href="#arsitektur"><b>3</b>Arsitektur &amp; Teknologi</a>
+		<a href="#basisdata"><b>4</b>Struktur Basis Data</a>
+		<a href="#hakakses"><b>5</b>Hak Akses (RBAC)</a>
+		<a href="#pembelian"><b>6</b>Alur Kerja Pembelian</a>
+		<a href="#penjualan"><b>7</b>Alur Kerja Penjualan</a>
+		<a href="#persediaan"><b>8</b>Alur Kerja Persediaan</a>
+		<a href="#keuangan"><b>9</b>Alur Kerja Keuangan</a>
+		<a href="#instalasi"><b>10</b>Instalasi</a>
+		<a href="#panduan"><b>11</b>Panduan Penggunaan</a>
+		<a href="#keamanan"><b>12</b>Keamanan &amp; Rencana Lanjutan</a>
+	</nav>
+
+	<main>
+
+	<section id="tujuan">
+		<span class="eyebrow">01 &mdash; Latar Belakang</span>
+		<h2>Maksud &amp; Tujuan</h2>
+		<p>Semen App dibangun untuk menjadi sistem informasi terpusat yang dapat diakses lewat browser dari kantor, gudang, maupun lapangan &mdash; menggantikan pencatatan manual transaksi penjualan, pembelian, dan mutasi stok semen.</p>
+		<ul class="plain">
+			<li>Mempercepat pencatatan transaksi penjualan, pembelian, dan mutasi stok.</li>
+			<li>Meminimalkan selisih stok fisik dan stok sistem lewat pencatatan real-time.</li>
+			<li>Menyediakan laporan yang akurat sebagai dasar pengambilan keputusan bisnis.</li>
+			<li>Mempermudah pemantauan piutang pelanggan dan hutang ke supplier/pabrik.</li>
+		</ul>
+	</section>
+
+	<section id="cakupan">
+		<span class="eyebrow">02 &mdash; Progres</span>
+		<h2>Cakupan &amp; Status Modul</h2>
+		<p class="tight">Dikerjakan bertahap: fondasi (autentikasi, hak akses, master data) lebih dulu, lalu modul transaksi menyusul satu per satu. Seluruh cakupan permintaan awal sudah selesai kecuali Laporan.</p>
+		<div class="table-wrap">
+			<table>
+				<thead><tr><th>Modul</th><th>Status</th></tr></thead>
+				<tbody>
+					<tr><td class="ink">Autentikasi &amp; Hak Akses Berjenjang</td><td><span class="status-pill done">Selesai</span></td></tr>
+					<tr><td class="ink">Master Data &mdash; Produk, Gudang, Pelanggan, Supplier, Armada</td><td><span class="status-pill done">Selesai</span></td></tr>
+					<tr><td class="ink">Manajemen User &amp; Role</td><td><span class="status-pill done">Selesai</span></td></tr>
+					<tr><td class="ink">Log Aktivitas Pengguna</td><td><span class="status-pill done">Selesai</span></td></tr>
+					<tr><td class="ink">Pembelian &mdash; PO, Penerimaan Barang, Hutang Supplier</td><td><span class="status-pill done">Selesai</span></td></tr>
+					<tr><td class="ink">Penjualan &mdash; Order, Invoice, Surat Jalan, Retur, Piutang</td><td><span class="status-pill done">Selesai</span></td></tr>
+					<tr><td class="ink">Persediaan &mdash; Kartu Stok, Mutasi Antar Gudang, Stok Opname, Notifikasi Minimum</td><td><span class="status-pill done">Selesai</span></td></tr>
+					<tr><td class="ink">Keuangan &mdash; Kas Masuk/Keluar, terintegrasi dengan Penjualan &amp; Pembelian</td><td><span class="status-pill done">Selesai</span></td></tr>
+					<tr><td class="ink">Laporan &amp; Dashboard Analitik, Export Excel/PDF</td><td><span class="status-pill pending">Tahap berikutnya</span></td></tr>
+				</tbody>
+			</table>
+		</div>
+	</section>
+
+	<section id="arsitektur">
+		<span class="eyebrow">03 &mdash; Fondasi Teknis</span>
+		<h2>Arsitektur &amp; Teknologi</h2>
+		<div class="table-wrap">
+			<table>
+				<tbody>
+					<tr><td class="ink">Framework</td><td><code>CodeIgniter 3.1.13</code> (PHP, arsitektur MVC)</td></tr>
+					<tr><td class="ink">Basis Data</td><td><code>MariaDB 10.4.24</code>, driver <code>mysqli</code>, charset <code>utf8mb4</code></td></tr>
+					<tr><td class="ink">PHP</td><td>Diuji berjalan bersih di <code>7.4.33</code> dan <code>8.3.30</code> (Laragon)</td></tr>
+					<tr><td class="ink">Frontend</td><td>Bootstrap 5.3.3 + Bootstrap Icons, layout admin kustom bergaya Kanakku (sidebar gelap, aksen oranye)</td></tr>
+					<tr><td class="ink">Autentikasi</td><td>Session CodeIgniter, password di-hash <code>bcrypt</code> via <code>password_hash()</code></td></tr>
+					<tr><td class="ink">Hak Akses</td><td>RBAC per modul, dimuat sekali ke session saat login (lihat diagram &sect;5)</td></tr>
+				</tbody>
+			</table>
+		</div>
+
+		<h3>Struktur Folder</h3>
+		<div class="table-wrap">
+<pre class="mono" style="margin:0; font-size:.82rem; line-height:1.7; color:var(--ink-soft);">semen_app/
+├── application/
+│   ├── config/        konfigurasi (database, routes, menu.php sidebar)
+│   ├── controllers/    Login, Dashboard, Produk, Gudang, Pelanggan,
+│   │                   Supplier, Armada, User, Role, Log,
+│   │                   Purchase_order, Penerimaan_barang,
+│   │                   Hutang_supplier, Stok,
+│   │                   Sales_order, Piutang_pelanggan, Retur_penjualan,
+│   │                   Mutasi_stok, Stok_opname, Kas
+│   ├── core/           MY_Controller (Auth_Controller), MY_Model (CRUD generik)
+│   ├── libraries/       Auth.php &mdash; login session + RBAC
+│   ├── models/           satu model per modul, extends MY_Model
+│   └── views/            layouts/ (header, sidebar, footer) + 1 folder per modul
+├── assets/               css/style.css (tema), js/app.js (toggle sidebar)
+├── database/
+│   ├── schema.sql          skema fondasi + seed data awal
+│   ├── 02_pembelian.sql    tabel Pembelian + ledger stok
+│   ├── 03_penjualan.sql    tabel Penjualan (order, piutang, retur)
+│   ├── 04_persediaan.sql   tabel Mutasi Stok &amp; Stok Opname
+│   └── 05_keuangan.sql     tabel Kas Masuk/Keluar
+└── system/                 core framework CodeIgniter &mdash; jangan diubah manual</pre>
+		</div>
+	</section>
+
+	<section id="basisdata">
+		<span class="eyebrow">04 &mdash; Skema</span>
+		<h2>Struktur Basis Data</h2>
+		<p class="tight">Sumber kebenaran skema ada di <code>database/schema.sql</code> (fondasi), <code>02_pembelian.sql</code>, <code>03_penjualan.sql</code>, <code>04_persediaan.sql</code>, dan <code>05_keuangan.sql</code>. Dua puluh delapan tabel terbagi enam kelompok:</p>
+
+		<h3>Pengguna &amp; Hak Akses</h3>
+		<div class="grid">
+			<div class="card">
+				<h4>roles</h4>
+				<p>Daftar peran pengguna.</p>
+				<ul><li><b>id, name, slug</b></li><li><b>is_system</b> &mdash; role bawaan, tak bisa dihapus</li></ul>
+			</div>
+			<div class="card">
+				<h4>users</h4>
+				<p>Akun login, terhubung ke role.</p>
+				<ul><li><b>role_id</b> &rarr; roles.id</li><li><b>password</b> &mdash; hash bcrypt</li><li><b>status, last_login</b></li></ul>
+			</div>
+			<div class="card">
+				<h4>role_permissions</h4>
+				<p>Matriks hak akses per role per modul.</p>
+				<ul><li><b>role_id, module_key</b></li><li><b>can_view/add/edit/delete</b></li></ul>
+			</div>
+			<div class="card">
+				<h4>activity_logs</h4>
+				<p>Jejak audit login &amp; perubahan data.</p>
+				<ul><li><b>username</b> disimpan terpisah dari user_id</li><li><b>activity, ip_address</b></li></ul>
+			</div>
+		</div>
+
+		<h3>Master Data</h3>
+		<div class="grid">
+			<div class="card">
+				<h4>produk</h4>
+				<p>Jenis, merek, kemasan semen.</p>
+				<ul><li><b>kode</b> auto: PRD0001</li><li>harga_beli, harga_jual</li><li>stok_minimum</li></ul>
+			</div>
+			<div class="card">
+				<h4>gudang</h4>
+				<p>Lokasi gudang / cabang.</p>
+				<ul><li><b>kode</b> auto: GD001</li><li>penanggung_jawab</li></ul>
+			</div>
+			<div class="card">
+				<h4>pelanggan</h4>
+				<p>Toko, proyek, perorangan.</p>
+				<ul><li><b>kode</b> auto: PLG0001</li><li>tipe, limit_kredit</li></ul>
+			</div>
+			<div class="card">
+				<h4>supplier</h4>
+				<p>Pabrik / agen semen.</p>
+				<ul><li><b>kode</b> auto: SUP0001</li><li>tipe: pabrik/agen</li></ul>
+			</div>
+			<div class="card">
+				<h4>armada</h4>
+				<p>Kendaraan &amp; sopir (opsional).</p>
+				<ul><li><b>kode</b> auto: ARM001</li><li>plat_nomor, nama_sopir</li></ul>
+			</div>
+		</div>
+
+		<h3>Pembelian &amp; Ledger Stok</h3>
+		<div class="grid">
+			<div class="card">
+				<h4>purchase_orders</h4>
+				<p>PO ke supplier, per gudang tujuan.</p>
+				<ul><li><b>no_po</b> auto: PO20260001</li><li>status: draft&rarr;dikirim&rarr;selesai</li></ul>
+			</div>
+			<div class="card">
+				<h4>purchase_order_items</h4>
+				<p>Baris produk pada satu PO.</p>
+				<ul><li>qty_order, harga_beli</li><li><b>qty_diterima</b> naik otomatis</li></ul>
+			</div>
+			<div class="card">
+				<h4>penerimaan_barang(_items)</h4>
+				<p>Barang masuk terhadap PO, boleh parsial.</p>
+				<ul><li><b>no_penerimaan</b> auto: GR20260001</li><li>memicu stok + hutang</li></ul>
+			</div>
+			<div class="card">
+				<h4>hutang_supplier</h4>
+				<p>Dibuat otomatis tiap penerimaan.</p>
+				<ul><li>jatuh_tempo: +30 hari</li><li>status: belum/sebagian/lunas</li></ul>
+			</div>
+			<div class="card">
+				<h4>pembayaran_hutang</h4>
+				<p>Cicilan pembayaran ke supplier.</p>
+				<ul><li>hutang_id, tanggal, jumlah</li></ul>
+			</div>
+			<div class="card">
+				<h4>stok</h4>
+				<p>Saldo berjalan per gudang+produk.</p>
+				<ul><li>unique(gudang_id, produk_id)</li><li>di-upsert tiap pergerakan</li></ul>
+			</div>
+			<div class="card">
+				<h4>kartu_stok</h4>
+				<p>Ledger historis tiap pergerakan.</p>
+				<ul><li>tipe: masuk/keluar/penyesuaian</li><li>saldo_akhir, referensi</li></ul>
+			</div>
+		</div>
+
+		<h3>Penjualan</h3>
+		<div class="grid">
+			<div class="card">
+				<h4>sales_orders</h4>
+				<p>Order ke pelanggan, dari satu gudang.</p>
+				<ul><li><b>no_so</b> auto: SO20260001</li><li>status: draft&rarr;selesai</li><li>jenis_bayar: tunai/kredit</li></ul>
+			</div>
+			<div class="card">
+				<h4>sales_order_items</h4>
+				<p>Baris produk pada satu order.</p>
+				<ul><li>qty, harga_jual</li><li><b>qty_retur</b> naik otomatis</li></ul>
+			</div>
+			<div class="card">
+				<h4>piutang_pelanggan</h4>
+				<p>Dibuat otomatis bila order kredit.</p>
+				<ul><li>jatuh_tempo: +30 hari</li><li>status: belum/sebagian/lunas</li></ul>
+			</div>
+			<div class="card">
+				<h4>pembayaran_piutang</h4>
+				<p>Cicilan pembayaran dari pelanggan.</p>
+				<ul><li>piutang_id, tanggal, jumlah</li></ul>
+			</div>
+			<div class="card">
+				<h4>retur_penjualan(_items)</h4>
+				<p>Retur dari order selesai, boleh parsial.</p>
+				<ul><li><b>no_retur</b> auto: RET20260001</li><li>kembalikan stok, kurangi piutang</li></ul>
+			</div>
+		</div>
+
+		<h3>Persediaan Lanjutan</h3>
+		<div class="grid">
+			<div class="card">
+				<h4>mutasi_stok(_items)</h4>
+				<p>Transfer stok antar gudang.</p>
+				<ul><li><b>no_mutasi</b> auto: MT20260001</li><li>status: draft&rarr;selesai</li><li>2 entri kartu_stok / item</li></ul>
+			</div>
+			<div class="card">
+				<h4>stok_opname(_items)</h4>
+				<p>Koreksi stok fisik per gudang.</p>
+				<ul><li><b>no_opname</b> auto: SO-OP20260001</li><li>qty_sistem, qty_fisik, selisih</li><li>langsung diterapkan, tanpa draft</li></ul>
+			</div>
+		</div>
+		<p class="tight" style="font-size:.86rem;">Notifikasi stok minimum bukan tabel baru, hanya query pembanding <code>stok.qty</code> terhadap <code>produk.stok_minimum</code> yang sudah ada sejak fondasi.</p>
+
+		<h3>Keuangan</h3>
+		<div class="grid">
+			<div class="card">
+				<h4>kas</h4>
+				<p>Satu buku kas, bukan dua tabel terpisah.</p>
+				<ul><li><b>no_kas</b> auto: KAS20260001</li><li>tipe: masuk/keluar</li><li>saldo_akhir berjalan</li></ul>
+			</div>
+		</div>
+		<p class="tight" style="font-size:.86rem;">Tidak ada tabel Laporan &mdash; modul ini akan membaca data yang sudah ada di seluruh tabel di atas, hanya menambah dependency export PDF/Excel.</p>
+	</section>
+
+	<section id="hakakses">
+		<span class="eyebrow">05 &mdash; Keamanan Akses</span>
+		<h2>Hak Akses Berjenjang (RBAC)</h2>
+		<p class="tight">Setiap halaman dan tombol dicek terhadap <code>module_key</code> yang didaftarkan di <code>application/config/menu.php</code>. Permission dimuat <strong>sekali saat login</strong> ke session, bukan query ulang setiap halaman &mdash; tapi setiap aksi tetap divalidasi ulang di controller lewat <code>require_permission()</code>.</p>
+
+		<figure class="diagram">
+			<svg viewBox="0 0 900 250" role="img" aria-label="Alur hak akses: saat login sistem mengambil izin role dari database dan menyimpannya ke session sekali; pada setiap request berikutnya, menu dan aksi controller membaca izin langsung dari session tanpa query ulang ke database">
+				<defs>
+					<marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+						<path d="M0,0 L10,5 L0,10 z" fill="currentColor"/>
+					</marker>
+				</defs>
+
+				<rect x="20" y="40" width="150" height="60" rx="8" fill="none" stroke="currentColor" stroke-width="1.3"/>
+				<text x="95" y="65" text-anchor="middle" class="node-label">Login</text>
+				<text x="95" y="82" text-anchor="middle" class="node-sub">username + password</text>
+
+				<rect x="225" y="40" width="230" height="60" rx="8" fill="none" stroke="currentColor" stroke-width="1.3"/>
+				<text x="340" y="65" text-anchor="middle" class="node-label">Ambil role_permissions</text>
+				<text x="340" y="82" text-anchor="middle" class="node-sub">SELECT dari database</text>
+
+				<rect x="530" y="40" width="200" height="60" rx="8" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="1.4"/>
+				<text x="630" y="65" text-anchor="middle" class="node-label" fill="var(--accent-ink)">Simpan ke session</text>
+				<text x="630" y="82" text-anchor="middle" class="node-sub">sekali per login</text>
+
+				<line x1="170" y1="70" x2="219" y2="70" stroke="currentColor" stroke-width="1.3" marker-end="url(#arrow)"/>
+				<line x1="455" y1="70" x2="524" y2="70" stroke="currentColor" stroke-width="1.3" marker-end="url(#arrow)"/>
+				<text x="490" y="60" text-anchor="middle" class="arrow-label">valid</text>
+
+				<rect x="70" y="175" width="290" height="60" rx="8" fill="none" stroke="currentColor" stroke-width="1.3"/>
+				<text x="215" y="200" text-anchor="middle" class="node-label">Render menu &amp; tombol</text>
+				<text x="215" y="217" text-anchor="middle" class="node-sub">has_permission() di view</text>
+
+				<rect x="430" y="175" width="330" height="60" rx="8" fill="none" stroke="currentColor" stroke-width="1.3"/>
+				<text x="595" y="200" text-anchor="middle" class="node-label">Cek ulang di controller</text>
+				<text x="595" y="217" text-anchor="middle" class="node-sub">require_permission() tiap aksi</text>
+
+				<line x1="590" y1="100" x2="270" y2="171" stroke="currentColor" stroke-width="1.1" stroke-dasharray="4 4" marker-end="url(#arrow)"/>
+				<line x1="640" y1="100" x2="640" y2="171" stroke="currentColor" stroke-width="1.1" stroke-dasharray="4 4" marker-end="url(#arrow)"/>
+				<text x="410" y="150" text-anchor="middle" class="arrow-label">request berikutnya</text>
+				<text x="700" y="150" text-anchor="middle" class="arrow-label">request berikutnya</text>
+			</svg>
+			<figcaption>Query ke tabel <code>role_permissions</code> hanya terjadi sekali saat login. Setelah itu, baik tampilan menu maupun validasi setiap aksi tambah/ubah/hapus membaca hak akses langsung dari session &mdash; termasuk saat hak akses sebuah role diubah lewat menu Role, session pengguna yang sedang login pada role tersebut ikut disegarkan otomatis.</figcaption>
+		</figure>
+
+		<h3>Hak Akses Bawaan per Role</h3>
+		<div class="grid">
+			<div class="role-card">
+				<h4>Owner &amp; Admin</h4>
+				<dl><div class="rowline"><dd>Akses penuh ke seluruh modul, termasuk Manajemen User dan Role &amp; Hak Akses.</dd></div></dl>
+			</div>
+			<div class="role-card">
+				<h4>Kasir</h4>
+				<dl>
+					<div class="rowline"><dt>dashboard</dt><dd>lihat</dd></div><br>
+					<div class="rowline"><dt>produk</dt><dd>lihat</dd></div><br>
+					<div class="rowline"><dt>pelanggan</dt><dd>lihat, tambah, ubah</dd></div><br>
+					<div class="rowline"><dt>sales_order</dt><dd>lihat, tambah, ubah</dd></div><br>
+					<div class="rowline"><dt>piutang_pelanggan</dt><dd>lihat, ubah</dd></div><br>
+					<div class="rowline"><dt>retur_penjualan</dt><dd>lihat, tambah</dd></div><br>
+					<div class="rowline"><dt>kas</dt><dd>lihat, tambah</dd></div>
+				</dl>
+			</div>
+			<div class="role-card">
+				<h4>Gudang</h4>
+				<dl>
+					<div class="rowline"><dt>dashboard</dt><dd>lihat</dd></div><br>
+					<div class="rowline"><dt>produk</dt><dd>lihat, tambah, ubah</dd></div><br>
+					<div class="rowline"><dt>gudang</dt><dd>lihat, ubah</dd></div><br>
+					<div class="rowline"><dt>armada</dt><dd>lihat, tambah, ubah</dd></div><br>
+					<div class="rowline"><dt>purchase_order</dt><dd>lihat</dd></div><br>
+					<div class="rowline"><dt>penerimaan_barang</dt><dd>lihat, tambah</dd></div><br>
+					<div class="rowline"><dt>stok</dt><dd>lihat</dd></div><br>
+					<div class="rowline"><dt>sales_order</dt><dd>lihat</dd></div><br>
+					<div class="rowline"><dt>mutasi_stok</dt><dd>lihat, tambah, ubah</dd></div><br>
+					<div class="rowline"><dt>stok_opname</dt><dd>lihat, tambah</dd></div>
+				</dl>
+			</div>
+			<div class="role-card">
+				<h4>Sales</h4>
+				<dl>
+					<div class="rowline"><dt>dashboard</dt><dd>lihat</dd></div><br>
+					<div class="rowline"><dt>produk</dt><dd>lihat</dd></div><br>
+					<div class="rowline"><dt>pelanggan</dt><dd>lihat, tambah, ubah</dd></div><br>
+					<div class="rowline"><dt>sales_order</dt><dd>lihat, tambah, ubah</dd></div><br>
+					<div class="rowline"><dt>piutang_pelanggan</dt><dd>lihat</dd></div><br>
+					<div class="rowline"><dt>retur_penjualan</dt><dd>lihat, tambah</dd></div>
+				</dl>
+			</div>
+		</div>
+		<p class="tight" style="font-size:.86rem;">Semua kombinasi ini dapat diubah kapan saja lewat <em>Pengguna &amp; Hak Akses &rarr; Role &amp; Hak Akses</em>, termasuk membuat role baru.</p>
+	</section>
+
+	<section id="pembelian">
+		<span class="eyebrow">06 &mdash; Modul Baru</span>
+		<h2>Alur Kerja Pembelian</h2>
+		<p class="tight">Satu Purchase Order dapat diterima bertahap (parsial), dan setiap penerimaan langsung berdampak ke dua tempat sekaligus &mdash; stok dan hutang &mdash; tanpa input manual terpisah.</p>
+
+		<figure class="diagram">
+			<svg viewBox="0 0 900 260" role="img" aria-label="Alur pembelian: PO berstatus draft dikirim ke supplier, lalu barang diterima (boleh bertahap) sampai status selesai; setiap penerimaan otomatis menambah saldo stok dan membuat catatan hutang supplier baru, yang kemudian dapat dicicil sampai lunas">
+				<defs>
+					<marker id="arrow-pembelian" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+						<path d="M0,0 L10,5 L0,10 z" fill="currentColor"/>
+					</marker>
+				</defs>
+
+				<rect x="20" y="30" width="140" height="60" rx="8" fill="none" stroke="currentColor" stroke-width="1.3"/>
+				<text x="90" y="55" text-anchor="middle" class="node-label">PO Draft</text>
+				<text x="90" y="72" text-anchor="middle" class="node-sub">bebas diubah/hapus</text>
+
+				<rect x="205" y="30" width="150" height="60" rx="8" fill="none" stroke="currentColor" stroke-width="1.3"/>
+				<text x="280" y="55" text-anchor="middle" class="node-label">Dikirim</text>
+				<text x="280" y="72" text-anchor="middle" class="node-sub">terkunci, siap diterima</text>
+
+				<rect x="400" y="30" width="230" height="60" rx="8" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="1.4"/>
+				<text x="515" y="55" text-anchor="middle" class="node-label" fill="var(--accent-ink)">Diterima Sebagian / Selesai</text>
+				<text x="515" y="72" text-anchor="middle" class="node-sub">qty_diterima per item, boleh bertahap</text>
+
+				<line x1="160" y1="60" x2="199" y2="60" stroke="currentColor" stroke-width="1.3" marker-end="url(#arrow-pembelian)"/>
+				<text x="180" y="50" text-anchor="middle" class="arrow-label">kirim</text>
+				<line x1="355" y1="60" x2="394" y2="60" stroke="currentColor" stroke-width="1.3" marker-end="url(#arrow-pembelian)"/>
+				<text x="375" y="50" text-anchor="middle" class="arrow-label">terima</text>
+
+				<rect x="60" y="170" width="230" height="60" rx="8" fill="none" stroke="currentColor" stroke-width="1.3"/>
+				<text x="175" y="195" text-anchor="middle" class="node-label">Stok Bertambah</text>
+				<text x="175" y="212" text-anchor="middle" class="node-sub">stok + kartu_stok</text>
+
+				<rect x="340" y="170" width="230" height="60" rx="8" fill="none" stroke="currentColor" stroke-width="1.3"/>
+				<text x="455" y="195" text-anchor="middle" class="node-label">Hutang Dibuat</text>
+				<text x="455" y="212" text-anchor="middle" class="node-sub">jatuh tempo +30 hari</text>
+
+				<rect x="630" y="170" width="250" height="60" rx="8" fill="none" stroke="currentColor" stroke-width="1.3"/>
+				<text x="755" y="195" text-anchor="middle" class="node-label">Dibayar Bertahap</text>
+				<text x="755" y="212" text-anchor="middle" class="node-sub">dicicil sampai lunas</text>
+
+				<line x1="440" y1="90" x2="200" y2="167" stroke="currentColor" stroke-width="1.1" stroke-dasharray="4 4" marker-end="url(#arrow-pembelian)"/>
+				<line x1="500" y1="90" x2="470" y2="167" stroke="currentColor" stroke-width="1.1" stroke-dasharray="4 4" marker-end="url(#arrow-pembelian)"/>
+				<text x="300" y="145" text-anchor="middle" class="arrow-label">otomatis</text>
+				<text x="530" y="145" text-anchor="middle" class="arrow-label">otomatis</text>
+
+				<line x1="570" y1="200" x2="625" y2="200" stroke="currentColor" stroke-width="1.3" marker-end="url(#arrow-pembelian)"/>
+				<text x="598" y="190" text-anchor="middle" class="arrow-label">bayar</text>
+			</svg>
+			<figcaption>Menerima barang (<code>Penerimaan_model::proses()</code>) membungkus empat perubahan sekaligus dalam satu transaksi database: catat item diterima, tambah saldo <code>stok</code> + baris <code>kartu_stok</code>, hitung ulang status PO, dan buat baris <code>hutang_supplier</code> senilai barang yang diterima. Bila salah satu langkah gagal, seluruhnya dibatalkan (rollback) &mdash; stok dan hutang tidak pernah tercatat setengah-setengah.</figcaption>
+		</figure>
+
+		<h3>Penomoran Dokumen</h3>
+		<div class="table-wrap">
+			<table>
+				<tbody>
+					<tr><td class="ink">Purchase Order</td><td><code>PO</code> + tahun + urut &mdash; contoh <code>PO20260001</code></td></tr>
+					<tr><td class="ink">Penerimaan Barang</td><td><code>GR</code> + tahun + urut &mdash; contoh <code>GR20260001</code></td></tr>
+					<tr><td class="ink">Hutang Supplier</td><td><code>HT</code> + tahun + urut &mdash; satu nomor per penerimaan barang</td></tr>
+				</tbody>
+			</table>
+		</div>
+	</section>
+
+	<section id="penjualan">
+		<span class="eyebrow">07 &mdash; Modul Baru</span>
+		<h2>Alur Kerja Penjualan</h2>
+		<p class="tight">Berbeda dari Pembelian, satu order penjualan diproses langsung secara utuh (bukan bertahap) &mdash; tapi retur setelahnya tetap boleh parsial per produk, dan membalik efek stok maupun piutang.</p>
+
+		<figure class="diagram">
+			<svg viewBox="0 0 820 300" role="img" aria-label="Alur penjualan: order draft diproses sekaligus setelah validasi stok cukup, otomatis mengurangi stok dan membuat piutang pelanggan bila jenis bayar kredit; retur opsional dari order yang sudah selesai membalik kedua efek tersebut, mengembalikan stok dan mengurangi piutang">
+				<defs>
+					<marker id="arrow-penjualan" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+						<path d="M0,0 L10,5 L0,10 z" fill="currentColor"/>
+					</marker>
+				</defs>
+
+				<rect x="20" y="20" width="130" height="55" rx="8" fill="none" stroke="currentColor" stroke-width="1.3"/>
+				<text x="85" y="43" text-anchor="middle" class="node-label">Draft</text>
+				<text x="85" y="59" text-anchor="middle" class="node-sub">bebas diubah/hapus</text>
+
+				<rect x="190" y="20" width="220" height="55" rx="8" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="1.4"/>
+				<text x="300" y="43" text-anchor="middle" class="node-label" fill="var(--accent-ink)">Diproses &rarr; Selesai</text>
+				<text x="300" y="59" text-anchor="middle" class="node-sub">validasi stok cukup dulu</text>
+
+				<line x1="150" y1="47" x2="186" y2="47" stroke="currentColor" stroke-width="1.3" marker-end="url(#arrow-penjualan)"/>
+				<text x="168" y="37" text-anchor="middle" class="arrow-label">proses</text>
+
+				<rect x="40" y="115" width="220" height="55" rx="8" fill="none" stroke="currentColor" stroke-width="1.3"/>
+				<text x="150" y="138" text-anchor="middle" class="node-label">Stok Berkurang</text>
+				<text x="150" y="154" text-anchor="middle" class="node-sub">stok &minus; qty, kartu_stok keluar</text>
+
+				<rect x="320" y="115" width="250" height="55" rx="8" fill="none" stroke="currentColor" stroke-width="1.3"/>
+				<text x="445" y="138" text-anchor="middle" class="node-label">Piutang Dibuat</text>
+				<text x="445" y="154" text-anchor="middle" class="node-sub">hanya bila jenis_bayar = kredit</text>
+
+				<line x1="260" y1="75" x2="155" y2="112" stroke="currentColor" stroke-width="1.1" stroke-dasharray="4 4" marker-end="url(#arrow-penjualan)"/>
+				<line x1="340" y1="75" x2="440" y2="112" stroke="currentColor" stroke-width="1.1" stroke-dasharray="4 4" marker-end="url(#arrow-penjualan)"/>
+				<text x="195" y="97" text-anchor="middle" class="arrow-label">otomatis</text>
+				<text x="410" y="97" text-anchor="middle" class="arrow-label">bila kredit</text>
+
+				<rect x="190" y="210" width="260" height="55" rx="8" fill="none" stroke="currentColor" stroke-width="1.3" stroke-dasharray="3 3"/>
+				<text x="320" y="233" text-anchor="middle" class="node-label">Retur (opsional)</text>
+				<text x="320" y="249" text-anchor="middle" class="node-sub">dari order Selesai, boleh sebagian</text>
+
+				<line x1="230" y1="208" x2="153" y2="173" stroke="currentColor" stroke-width="1.1" stroke-dasharray="4 4" marker-end="url(#arrow-penjualan)"/>
+				<line x1="410" y1="208" x2="445" y2="173" stroke="currentColor" stroke-width="1.1" stroke-dasharray="4 4" marker-end="url(#arrow-penjualan)"/>
+				<text x="150" y="193" text-anchor="middle" class="arrow-label">+kembali</text>
+				<text x="470" y="193" text-anchor="middle" class="arrow-label">&minus;kurangi</text>
+			</svg>
+			<figcaption>Memproses order (<code>SalesOrder_model::proses()</code>) mengurangi <code>stok</code> &amp; mencatat <code>kartu_stok</code> keluar untuk tiap item, lalu membuat <code>piutang_pelanggan</code> otomatis bila kredit &mdash; kecukupan stok divalidasi <strong>sebelum</strong> transaksi dimulai, jadi order gagal diproses secara bersih (tanpa perubahan apa pun) bila stok kurang. Retur (<code>Retur_model::proses()</code>) melakukan kebalikannya per produk: mengembalikan stok masuk, dan bila order-nya kredit, mengurangi nilai piutang terkait sebesar nilai barang yang dikembalikan.</figcaption>
+		</figure>
+
+		<h3>Penomoran Dokumen</h3>
+		<div class="table-wrap">
+			<table>
+				<tbody>
+					<tr><td class="ink">Order Penjualan</td><td><code>SO</code> + tahun + urut &mdash; contoh <code>SO20260001</code></td></tr>
+					<tr><td class="ink">Piutang Pelanggan</td><td><code>PIU</code> + tahun + urut &mdash; satu nomor per order kredit</td></tr>
+					<tr><td class="ink">Retur Penjualan</td><td><code>RET</code> + tahun + urut &mdash; contoh <code>RET20260001</code></td></tr>
+				</tbody>
+			</table>
+		</div>
+		<p class="tight" style="font-size:.86rem;">Invoice &amp; surat jalan bukan tabel &mdash; keduanya halaman cetak yang merender data order apa adanya, dibuka di tab baru dan dicetak lewat dialog print browser (Ctrl+P / simpan sebagai PDF).</p>
+	</section>
+
+	<section id="persediaan">
+		<span class="eyebrow">08 &mdash; Modul Baru</span>
+		<h2>Alur Kerja Persediaan</h2>
+		<p class="tight">Dua mekanisme berbeda untuk mengubah saldo stok, keduanya lewat halaman baru di grup menu <em>Persediaan</em> &mdash; Mutasi <strong>memindahkan</strong> stok (total gabungan tetap), Opname <strong>mengoreksi</strong> stok (total bisa berubah).</p>
+
+		<figure class="diagram">
+			<svg viewBox="0 0 900 300" role="img" aria-label="Perbandingan dua alur persediaan: mutasi stok memindahkan qty dari gudang asal ke gudang tujuan sekaligus dengan nomor referensi yang sama sehingga total stok gabungan tidak berubah; stok opname mengoreksi saldo satu gudang langsung ke hasil hitung fisik begitu disimpan, tanpa tahap draft, dan hanya menyentuh produk yang selisihnya tidak nol">
+				<defs>
+					<marker id="arrow-persediaan" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+						<path d="M0,0 L10,5 L0,10 z" fill="currentColor"/>
+					</marker>
+				</defs>
+
+				<text x="175" y="16" text-anchor="middle" class="arrow-label" style="letter-spacing:.08em;">MUTASI STOK</text>
+				<text x="675" y="16" text-anchor="middle" class="arrow-label" style="letter-spacing:.08em;">STOK OPNAME</text>
+				<line x1="450" y1="24" x2="450" y2="280" stroke="currentColor" stroke-width="1" stroke-dasharray="2 4" opacity=".4"/>
+
+				<rect x="20" y="35" width="130" height="55" rx="8" fill="none" stroke="currentColor" stroke-width="1.3"/>
+				<text x="85" y="58" text-anchor="middle" class="node-label">Draft</text>
+				<text x="85" y="74" text-anchor="middle" class="node-sub">bebas diubah/hapus</text>
+
+				<rect x="175" y="35" width="150" height="55" rx="8" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="1.4"/>
+				<text x="250" y="58" text-anchor="middle" class="node-label" fill="var(--accent-ink)">Proses</text>
+				<text x="250" y="74" text-anchor="middle" class="node-sub">validasi stok asal cukup</text>
+
+				<line x1="150" y1="62" x2="171" y2="62" stroke="currentColor" stroke-width="1.3" marker-end="url(#arrow-persediaan)"/>
+
+				<rect x="20" y="130" width="195" height="60" rx="8" fill="none" stroke="currentColor" stroke-width="1.3"/>
+				<text x="117" y="154" text-anchor="middle" class="node-label">Gudang Asal</text>
+				<text x="117" y="170" text-anchor="middle" class="node-sub">&minus;qty, kartu_stok keluar</text>
+
+				<rect x="235" y="130" width="195" height="60" rx="8" fill="none" stroke="currentColor" stroke-width="1.3"/>
+				<text x="332" y="154" text-anchor="middle" class="node-label">Gudang Tujuan</text>
+				<text x="332" y="170" text-anchor="middle" class="node-sub">+qty, kartu_stok masuk</text>
+
+				<line x1="220" y1="90" x2="120" y2="127" stroke="currentColor" stroke-width="1.1" stroke-dasharray="4 4" marker-end="url(#arrow-persediaan)"/>
+				<line x1="280" y1="90" x2="330" y2="127" stroke="currentColor" stroke-width="1.1" stroke-dasharray="4 4" marker-end="url(#arrow-persediaan)"/>
+				<text x="250" y="112" text-anchor="middle" class="arrow-label">referensi sama</text>
+
+				<rect x="470" y="35" width="150" height="55" rx="8" fill="none" stroke="currentColor" stroke-width="1.3"/>
+				<text x="545" y="58" text-anchor="middle" class="node-label">Hitung Fisik</text>
+				<text x="545" y="74" text-anchor="middle" class="node-sub">per produk, per gudang</text>
+
+				<rect x="650" y="35" width="210" height="55" rx="8" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="1.4"/>
+				<text x="755" y="58" text-anchor="middle" class="node-label" fill="var(--accent-ink)">Simpan</text>
+				<text x="755" y="74" text-anchor="middle" class="node-sub">langsung diterapkan, tanpa draft</text>
+
+				<line x1="620" y1="62" x2="646" y2="62" stroke="currentColor" stroke-width="1.3" marker-end="url(#arrow-persediaan)"/>
+
+				<rect x="470" y="130" width="390" height="60" rx="8" fill="none" stroke="currentColor" stroke-width="1.3"/>
+				<text x="665" y="154" text-anchor="middle" class="node-label">Stok Dikoreksi ke qty_fisik</text>
+				<text x="665" y="170" text-anchor="middle" class="node-sub">hanya bila selisih &ne; 0 &mdash; kartu_stok penyesuaian</text>
+
+				<line x1="755" y1="90" x2="700" y2="127" stroke="currentColor" stroke-width="1.1" stroke-dasharray="4 4" marker-end="url(#arrow-persediaan)"/>
+				<text x="770" y="112" text-anchor="middle" class="arrow-label">per produk</text>
+			</svg>
+			<figcaption>Mutasi memindahkan stok antar dua gudang sekaligus dalam satu transaksi &mdash; total gabungan tidak berubah, hanya berpindah, dan kedua entri <code>kartu_stok</code> berbagi nomor referensi yang sama. Stok opname sebaliknya mengoreksi satu gudang terhadap kenyataan di lapangan &mdash; total stok bisa bertambah/berkurang, dan hanya produk yang selisihnya bukan nol yang tersentuh; tidak ada tahap draft karena begitu disimpan, penyesuaian langsung berlaku.</figcaption>
+		</figure>
+
+		<h3>Penomoran Dokumen</h3>
+		<div class="table-wrap">
+			<table>
+				<tbody>
+					<tr><td class="ink">Mutasi Stok</td><td><code>MT</code> + tahun + urut &mdash; contoh <code>MT20260001</code></td></tr>
+					<tr><td class="ink">Stok Opname</td><td><code>SO-OP</code> + tahun + urut &mdash; contoh <code>SO-OP20260001</code></td></tr>
+				</tbody>
+			</table>
+		</div>
+		<p class="tight" style="font-size:.86rem;">Kartu Stok (saldo &amp; riwayat mutasi) yang dibangun di modul Pembelian kini berada satu grup menu dengan kedua fitur ini &mdash; <code>module_key</code>-nya tidak berubah.</p>
+	</section>
+
+	<section id="keuangan">
+		<span class="eyebrow">09 &mdash; Modul Baru</span>
+		<h2>Alur Kerja Keuangan</h2>
+		<p class="tight">Bukan modul baru yang berdiri sendiri &mdash; intinya tiga baris kode yang disisipkan ke model-model yang <em>sudah ada</em> sejak Pembelian &amp; Penjualan, supaya seluruh pergerakan uang bermuara ke satu buku kas.</p>
+
+		<figure class="diagram">
+			<svg viewBox="0 0 900 300" role="img" aria-label="Tiga sumber otomatis - order tunai diproses, pembayaran piutang, pembayaran hutang - beserta input manual, semuanya mengalir ke satu buku kas dengan saldo berjalan. Karena saldo dihitung berantai, penghapusan hanya diizinkan untuk baris paling akhir">
+				<defs>
+					<marker id="arrow-keuangan" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+						<path d="M0,0 L10,5 L0,10 z" fill="currentColor"/>
+					</marker>
+				</defs>
+
+				<rect x="15" y="25" width="195" height="55" rx="8" fill="none" stroke="currentColor" stroke-width="1.3"/>
+				<text x="112" y="49" text-anchor="middle" class="node-label">Order Tunai Diproses</text>
+				<text x="112" y="65" text-anchor="middle" class="node-sub">SalesOrder_model::proses()</text>
+
+				<rect x="225" y="25" width="175" height="55" rx="8" fill="none" stroke="currentColor" stroke-width="1.3"/>
+				<text x="312" y="49" text-anchor="middle" class="node-label">Piutang Dibayar</text>
+				<text x="312" y="65" text-anchor="middle" class="node-sub">PiutangPelanggan::bayar()</text>
+
+				<rect x="415" y="25" width="175" height="55" rx="8" fill="none" stroke="currentColor" stroke-width="1.3"/>
+				<text x="502" y="49" text-anchor="middle" class="node-label">Hutang Dibayar</text>
+				<text x="502" y="65" text-anchor="middle" class="node-sub">HutangSupplier::bayar()</text>
+
+				<rect x="605" y="25" width="175" height="55" rx="8" fill="none" stroke="currentColor" stroke-width="1.3" stroke-dasharray="3 3"/>
+				<text x="692" y="49" text-anchor="middle" class="node-label">Input Manual</text>
+				<text x="692" y="65" text-anchor="middle" class="node-sub">modal, biaya operasional</text>
+
+				<rect x="270" y="155" width="380" height="60" rx="8" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="1.4"/>
+				<text x="460" y="180" text-anchor="middle" class="node-label" fill="var(--accent-ink)">Buku Kas &mdash; kas</text>
+				<text x="460" y="196" text-anchor="middle" class="node-sub">saldo_akhir berjalan, satu rantai</text>
+
+				<line x1="130" y1="80" x2="380" y2="152" stroke="currentColor" stroke-width="1.1" marker-end="url(#arrow-keuangan)"/>
+				<line x1="320" y1="80" x2="420" y2="152" stroke="currentColor" stroke-width="1.1" marker-end="url(#arrow-keuangan)"/>
+				<line x1="495" y1="80" x2="490" y2="152" stroke="currentColor" stroke-width="1.1" marker-end="url(#arrow-keuangan)"/>
+				<line x1="660" y1="80" x2="560" y2="152" stroke="currentColor" stroke-width="1.1" stroke-dasharray="4 4" marker-end="url(#arrow-keuangan)"/>
+				<text x="230" y="118" text-anchor="middle" class="arrow-label">masuk, otomatis</text>
+				<text x="502" y="118" text-anchor="middle" class="arrow-label">keluar, otomatis</text>
+				<text x="660" y="118" text-anchor="middle" class="arrow-label">manual</text>
+
+				<rect x="270" y="250" width="380" height="42" rx="8" fill="none" stroke="currentColor" stroke-width="1.1" stroke-dasharray="3 3"/>
+				<text x="460" y="275" text-anchor="middle" class="node-sub">Hapus hanya diizinkan untuk baris paling akhir</text>
+
+				<line x1="460" y1="215" x2="460" y2="246" stroke="currentColor" stroke-width="1.1" stroke-dasharray="4 4" marker-end="url(#arrow-keuangan)"/>
+			</svg>
+			<figcaption>Tiga event yang sudah ada sejak modul Pembelian &amp; Penjualan (order tunai diproses, pembayaran piutang, pembayaran hutang) otomatis menulis ke buku kas yang sama tanpa langkah tambahan dari pengguna &mdash; dipanggil di dalam transaksi DB milik masing-masing model, jadi ikut rollback bila langkah lain gagal. Baris manual tetap tersedia untuk transaksi di luar jual-beli. Karena <code>saldo_akhir</code> adalah rantai berjalan, menghapus baris di tengah akan merusak seluruh saldo sesudahnya &mdash; jadi hanya baris paling akhir (dan hanya yang manual) yang boleh dihapus.</figcaption>
+		</figure>
+
+		<p class="tight" style="font-size:.86rem;">Penomoran: <code>KAS</code> + tahun + urut, contoh <code>KAS20260001</code> &mdash; satu urutan untuk baris masuk maupun keluar, karena keduanya berbagi rantai <code>saldo_akhir</code> yang sama.</p>
+	</section>
+
+	<section id="instalasi">
+		<span class="eyebrow">10 &mdash; Setup Lokal</span>
+		<h2>Instalasi (Laragon)</h2>
+		<ol class="steps">
+			<li><strong>Set PHP aktif</strong> &mdash; menu Laragon &rarr; PHP &rarr; pilih <code>7.4.33</code> atau <code>8.3.30</code>. Keduanya sudah diuji berjalan bersih.</li>
+			<li><strong>Import basis data</strong> &mdash; jalankan <code>database/schema.sql</code> &rarr; <code>02_pembelian.sql</code> &rarr; <code>03_penjualan.sql</code> &rarr; <code>04_persediaan.sql</code> &rarr; <code>05_keuangan.sql</code> secara berurutan, lewat HeidiSQL/phpMyAdmin atau CLI <code>mysql -u root &lt; database/&lt;nama_file&gt;</code> untuk masing-masing.</li>
+			<li><strong>Cek kredensial koneksi</strong> di <code>application/config/database.php</code> &mdash; default host <code>localhost</code>, user <code>root</code>, tanpa password.</li>
+			<li><strong>Akses aplikasi</strong> di <code>http://semen_app.test/</code> atau <code>http://localhost/semen_app/</code>.</li>
+			<li><strong>Login</strong> dan segera ganti password bawaan.</li>
+		</ol>
+		<div class="callout">
+			<span class="eyebrow">Kredensial Default</span>
+			<p>Username <code>admin</code> &middot; Password <code>admin123</code> &middot; Role <strong>Owner</strong> (akses penuh). Wajib diganti setelah login pertama lewat Manajemen User.</p>
+		</div>
+	</section>
+
+	<section id="panduan">
+		<span class="eyebrow">11 &mdash; Untuk Pengguna</span>
+		<h2>Panduan Penggunaan</h2>
+
+		<h3>Master Data</h3>
+		<p class="tight">Kelima modul (Produk, Gudang, Pelanggan, Supplier, Armada) memakai pola yang sama:</p>
+		<ul class="plain">
+			<li><strong>Cari</strong> lewat kotak pencarian di atas tabel daftar.</li>
+			<li><strong>Tambah</strong> &mdash; kode data (mis. <code>PRD0001</code>) dibuat otomatis, tidak perlu diisi manual.</li>
+			<li><strong>Ubah / Hapus</strong> lewat ikon pensil / tempat sampah pada tiap baris.</li>
+			<li><strong>Nonaktifkan tanpa hapus</strong> &mdash; matikan saklar &ldquo;Aktif&rdquo; pada form, berguna untuk data yang sudah dipakai transaksi.</li>
+		</ul>
+
+		<h3>Pembelian</h3>
+		<p class="tight">Tiga halaman yang saling terhubung, mengikuti alur pembelian riil (lihat diagram &sect;6):</p>
+		<ol class="plain" style="max-width:70ch; color:var(--ink-soft); padding-left:1.3rem;">
+			<li><strong>Purchase Order</strong> &mdash; pilih supplier &amp; gudang tujuan, tambahkan baris produk (harga beli terisi otomatis dari data produk, bisa diubah). PO baru berstatus <em>Draft</em> dan masih bebas diubah/dihapus; tombol &ldquo;Kirim ke Supplier&rdquo; mengunci PO.</li>
+			<li><strong>Penerimaan Barang</strong> &mdash; muncul begitu PO berstatus Dikirim. Isi qty yang benar-benar diterima per produk, boleh sebagian &mdash; sisanya diterima lagi nanti dari PO yang sama.</li>
+			<li><strong>Hutang Supplier</strong> &mdash; tercipta otomatis tiap penerimaan. Buka salah satu untuk mencatat pembayaran (bisa dicicil); tenggat yang lewat ditandai &ldquo;Telat&rdquo;.</li>
+		</ol>
+
+		<h3>Penjualan</h3>
+		<p class="tight">Tiga halaman, mengikuti alur penjualan riil (lihat diagram &sect;7):</p>
+		<ol class="plain" style="max-width:70ch; color:var(--ink-soft); padding-left:1.3rem;">
+			<li><strong>Order Penjualan</strong> &mdash; pilih pelanggan, gudang sumber, dan jenis bayar (Tunai/Kredit), lalu tambahkan baris produk. Tombol &ldquo;Proses Order&rdquo; mengurangi stok sekaligus &mdash; ditolak dengan pesan jelas bila stok kurang. Order kredit yang diproses otomatis membuat Piutang Pelanggan. Setelah selesai, Invoice &amp; Surat Jalan bisa dicetak dari halaman detail.</li>
+			<li><strong>Piutang Pelanggan</strong> &mdash; daftar piutang dari order kredit beserta jatuh tempo (&ldquo;Telat&rdquo; bila lewat). Catat pembayaran bertahap sampai lunas.</li>
+			<li><strong>Retur Penjualan</strong> &mdash; dari order berstatus Selesai, tombol &ldquo;Buat Retur&rdquo; menampilkan sisa qty yang boleh diretur per produk. Otomatis mengembalikan stok dan mengurangi piutang terkait bila order-nya kredit.</li>
+		</ol>
+
+		<h3>Persediaan</h3>
+		<p class="tight">Tiga halaman (lihat diagram &sect;8):</p>
+		<ol class="plain" style="max-width:70ch; color:var(--ink-soft); padding-left:1.3rem;">
+			<li><strong>Kartu Stok</strong> &mdash; saldo stok terkini per gudang per produk (penanda &ldquo;Stok Menipis&rdquo; di bawah <code>stok_minimum</code>), dan riwayat mutasi lengkap referensi dokumen sumbernya.</li>
+			<li><strong>Mutasi Stok</strong> &mdash; pilih gudang asal &amp; tujuan (harus berbeda) dan baris produk. Tombol &ldquo;Proses Mutasi&rdquo; memvalidasi stok asal cukup, lalu memindahkan sekaligus ke gudang tujuan dengan satu nomor mutasi.</li>
+			<li><strong>Stok Opname</strong> &mdash; pilih gudang, sistem menampilkan seluruh produk aktif beserta saldo sistemnya; isi hasil hitung fisik (selisih terhitung otomatis). Begitu disimpan, langsung diterapkan &mdash; tidak ada tahap draft.</li>
+		</ol>
+		<p class="tight" style="font-size:.86rem;">Notifikasi &ldquo;Stok Menipis&rdquo; juga tampil sebagai kartu peringatan di Dashboard begitu ada saldo yang turun ke atau di bawah batas minimum produknya.</p>
+
+		<h3>Keuangan</h3>
+		<p class="tight">Satu buku kas (lihat diagram &sect;9) yang sebagian besar mengisi dirinya sendiri:</p>
+		<ul class="plain">
+			<li><strong>Otomatis</strong> &mdash; order tunai yang diproses, pembayaran piutang, dan pembayaran hutang langsung tercatat sebagai baris kas tanpa input tambahan. Baris ini punya nomor referensi dan tidak bisa dihapus dari halaman Kas.</li>
+			<li><strong>Manual</strong> &mdash; tombol &ldquo;Catat Transaksi&rdquo; untuk hal di luar jual-beli, mis. setor modal atau biaya operasional. Hanya baris manual yang bisa dihapus, dan hanya baris paling akhir.</li>
+			<li>Daftar bisa difilter per tipe dan rentang tanggal; saldo kas saat ini juga tampil di Dashboard.</li>
+		</ul>
+
+		<h3>Manajemen User &amp; Role</h3>
+		<p class="tight">Owner/Admin dapat menambah user, menetapkan role, dan mengatur hak akses tiap role lewat tombol &ldquo;Hak Akses&rdquo; pada daftar role. Password pada form ubah user boleh dikosongkan bila tidak ingin diganti. Akun yang sedang login tidak bisa menghapus dirinya sendiri.</p>
+
+		<h3>Log Aktivitas</h3>
+		<p class="tight">Mencatat setiap login, logout, dan operasi tambah/ubah/hapus di seluruh modul &mdash; lengkap waktu, username, dan IP &mdash; sebagai jejak audit bila terjadi selisih data.</p>
+	</section>
+
+	<section id="keamanan">
+		<span class="eyebrow">12 &mdash; Sebelum Go-Live</span>
+		<h2>Keamanan &amp; Rencana Lanjutan</h2>
+
+		<h3>Pengerasan Keamanan Sebelum Produksi</h3>
+		<ul class="plain">
+			<li>Aktifkan <code>$config['csrf_protection']</code> di <code>application/config/config.php</code> (saat ini nonaktif agar form sederhana selama pengembangan).</li>
+			<li>Set <code>ENVIRONMENT</code> di <code>index.php</code> ke <code>production</code> agar error PHP tidak tampil ke publik.</li>
+			<li>Gunakan HTTPS dan set <code>$config['cookie_secure'] = TRUE</code>.</li>
+			<li>Ganti <code>encryption_key</code> di <code>application/config/config.php</code> dengan key unik milik sendiri.</li>
+		</ul>
+
+		<h3>Modul Terakhir: Laporan</h3>
+		<p class="tight">Satu-satunya modul tersisa dari cakupan awal. Tidak menambah tabel transaksi &mdash; seluruh datanya sudah ada di modul-modul sebelumnya:</p>
+		<ul class="plain">
+			<li>Dashboard analitik (grafik penjualan, pembelian, dan kas dari waktu ke waktu).</li>
+			<li>Laporan per periode / pelanggan / produk untuk penjualan &amp; pembelian.</li>
+			<li>Laporan stok &amp; mutasi barang (dari <code>kartu_stok</code> yang sudah ada).</li>
+			<li>Laba rugi sederhana (dari selisih <code>harga_jual</code>/<code>harga_beli</code> dan buku <code>kas</code>).</li>
+			<li>Export ke Excel/PDF &mdash; satu-satunya dependency baru yang perlu ditambahkan (mis. DomPDF/PhpSpreadsheet).</li>
+		</ul>
+	</section>
+
+	</main>
+</div>
+
+<footer class="doc-footer">
+	<span class="mono">semen_app / docs/dokumentasi.html</span>
+	<span class="mono">Sumber kebenaran: database/schema.sql &amp; application/config/menu.php</span>
+</footer>
