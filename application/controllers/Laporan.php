@@ -1,0 +1,233 @@
+<?php
+defined('BASEPATH') OR exit('No direct script access allowed');
+
+class Laporan extends Auth_Controller {
+
+	public function __construct()
+	{
+		parent::__construct();
+		$this->load->model('Laporan_model');
+		$this->load->model('Pelanggan_model');
+		$this->load->model('Supplier_model');
+		$this->load->model('Produk_model');
+		$this->load->model('Gudang_model');
+	}
+
+	/** Rentang tanggal default: awal bulan berjalan s.d. hari ini. */
+	private function _filter_tanggal()
+	{
+		return array(
+			$this->input->get('dari') ?: date('Y-m-01'),
+			$this->input->get('sampai') ?: date('Y-m-d'),
+		);
+	}
+
+	public function penjualan()
+	{
+		$this->require_permission('laporan_penjualan', 'view');
+
+		list($dari, $sampai) = $this->_filter_tanggal();
+		$pelanggan_id = $this->input->get('pelanggan_id');
+		$produk_id    = $this->input->get('produk_id');
+
+		$detail = $this->Laporan_model->penjualan($dari, $sampai, $pelanggan_id, $produk_id);
+
+		$total_qty = 0;
+		$total_omzet = 0;
+		foreach ($detail as $row)
+		{
+			$total_qty   += (float) $row->qty;
+			$total_omzet += (float) $row->subtotal;
+		}
+
+		$data = array(
+			'dari'          => $dari,
+			'sampai'        => $sampai,
+			'pelanggan_id'  => $pelanggan_id,
+			'produk_id'     => $produk_id,
+			'pelanggan_list'=> $this->Pelanggan_model->get_all(),
+			'produk_list'   => $this->Produk_model->get_all(),
+			'detail'        => $detail,
+			'per_pelanggan' => $this->Laporan_model->penjualan_per_pelanggan($dari, $sampai, $produk_id, $pelanggan_id),
+			'per_produk'    => $this->Laporan_model->penjualan_per_produk($dari, $sampai, $pelanggan_id, $produk_id),
+			'tren'          => $this->Laporan_model->tren_penjualan($dari, $sampai),
+			'total_qty'     => $total_qty,
+			'total_omzet'   => $total_omzet,
+		);
+
+		$this->render('laporan/penjualan', $data);
+	}
+
+	public function pembelian()
+	{
+		$this->require_permission('laporan_pembelian', 'view');
+
+		list($dari, $sampai) = $this->_filter_tanggal();
+		$supplier_id = $this->input->get('supplier_id');
+		$produk_id   = $this->input->get('produk_id');
+
+		$detail = $this->Laporan_model->pembelian($dari, $sampai, $supplier_id, $produk_id);
+
+		$total_qty = 0;
+		$total_nilai = 0;
+		foreach ($detail as $row)
+		{
+			$total_qty   += (float) $row->qty_diterima;
+			$total_nilai += (float) $row->subtotal;
+		}
+
+		$data = array(
+			'dari'          => $dari,
+			'sampai'        => $sampai,
+			'supplier_id'   => $supplier_id,
+			'produk_id'     => $produk_id,
+			'supplier_list' => $this->Supplier_model->get_all(),
+			'produk_list'   => $this->Produk_model->get_all(),
+			'detail'        => $detail,
+			'per_supplier'  => $this->Laporan_model->pembelian_per_supplier($dari, $sampai, $produk_id, $supplier_id),
+			'per_produk'    => $this->Laporan_model->pembelian_per_produk($dari, $sampai, $supplier_id, $produk_id),
+			'tren'          => $this->Laporan_model->tren_pembelian($dari, $sampai),
+			'total_qty'     => $total_qty,
+			'total_nilai'   => $total_nilai,
+		);
+
+		$this->render('laporan/pembelian', $data);
+	}
+
+	public function stok()
+	{
+		$this->require_permission('laporan_stok', 'view');
+
+		list($dari, $sampai) = $this->_filter_tanggal();
+		$gudang_id = $this->input->get('gudang_id');
+		$produk_id = $this->input->get('produk_id');
+
+		$data = array(
+			'dari'        => $dari,
+			'sampai'      => $sampai,
+			'gudang_id'   => $gudang_id,
+			'produk_id'   => $produk_id,
+			'gudang_list' => $this->Gudang_model->get_all(),
+			'produk_list' => $this->Produk_model->get_all(),
+			'ringkasan'   => $this->Laporan_model->stok_mutasi($dari, $sampai, $gudang_id),
+			'detail'      => $this->Laporan_model->kartu_stok_detail($dari, $sampai, $gudang_id, $produk_id),
+		);
+
+		$this->render('laporan/stok', $data);
+	}
+
+	public function laba_rugi()
+	{
+		$this->require_permission('laporan_laba_rugi', 'view');
+
+		list($dari, $sampai) = $this->_filter_tanggal();
+
+		$data = array(
+			'dari'   => $dari,
+			'sampai' => $sampai,
+			'lr'     => $this->Laporan_model->laba_rugi($dari, $sampai),
+		);
+
+		$this->render('laporan/laba_rugi', $data);
+	}
+
+	/**
+	 * Export laporan aktif ke Excel. $jenis: penjualan|pembelian|stok|laba_rugi.
+	 * Filter (tanggal, pelanggan/supplier/gudang/produk) diambil dari query
+	 * string yang sama seperti halaman laporannya.
+	 */
+	public function export_excel($jenis)
+	{
+		list($judul, $subtitle, $headers, $rows, $summary) = $this->_data_export($jenis);
+		$this->load->library('Report_exporter');
+		$this->auth->log('Export Excel laporan ' . $jenis);
+		$this->report_exporter->excel('laporan_' . $jenis . '_' . date('Ymd'), $judul, $subtitle, $headers, $rows, $summary);
+	}
+
+	/** Export laporan aktif ke PDF. Lihat catatan export_excel(). */
+	public function export_pdf($jenis)
+	{
+		list($judul, $subtitle, $headers, $rows, $summary) = $this->_data_export($jenis);
+		$this->load->library('Report_exporter');
+		$this->auth->log('Export PDF laporan ' . $jenis);
+		$this->report_exporter->pdf('laporan_' . $jenis . '_' . date('Ymd'), $judul, $subtitle, $headers, $rows, $summary);
+	}
+
+	/**
+	 * Siapkan judul, subjudul, header kolom, baris, dan ringkasan untuk
+	 * satu jenis laporan -- dipakai bersama oleh export_excel() & export_pdf().
+	 */
+	private function _data_export($jenis)
+	{
+		list($dari, $sampai) = $this->_filter_tanggal();
+		$periode = 'Periode ' . format_tanggal($dari) . ' s.d. ' . format_tanggal($sampai);
+
+		switch ($jenis)
+		{
+			case 'penjualan':
+				$this->require_permission('laporan_penjualan', 'view');
+				$pelanggan_id = $this->input->get('pelanggan_id');
+				$produk_id    = $this->input->get('produk_id');
+				$detail = $this->Laporan_model->penjualan($dari, $sampai, $pelanggan_id, $produk_id);
+
+				$headers = array('No. SO', 'Tanggal', 'Pelanggan', 'Produk', 'Jenis Bayar', 'Qty', 'Satuan', 'Harga Jual', 'Subtotal');
+				$rows = array();
+				$total_omzet = 0;
+				foreach ($detail as $r)
+				{
+					$rows[] = array($r->no_so, format_tanggal($r->tanggal), $r->pelanggan_nama, $r->produk_nama, ucfirst($r->jenis_bayar), (float) $r->qty, $r->satuan, (float) $r->harga_jual, (float) $r->subtotal);
+					$total_omzet += (float) $r->subtotal;
+				}
+				return array('Laporan Penjualan', $periode, $headers, $rows, array('Total Omzet' => format_rupiah($total_omzet)));
+
+			case 'pembelian':
+				$this->require_permission('laporan_pembelian', 'view');
+				$supplier_id = $this->input->get('supplier_id');
+				$produk_id   = $this->input->get('produk_id');
+				$detail = $this->Laporan_model->pembelian($dari, $sampai, $supplier_id, $produk_id);
+
+				$headers = array('No. Penerimaan', 'Tanggal', 'No. PO', 'Supplier', 'Produk', 'Qty Diterima', 'Satuan', 'Harga Beli', 'Subtotal');
+				$rows = array();
+				$total_nilai = 0;
+				foreach ($detail as $r)
+				{
+					$rows[] = array($r->no_penerimaan, format_tanggal($r->tanggal), $r->no_po, $r->supplier_nama, $r->produk_nama, (float) $r->qty_diterima, $r->satuan, (float) $r->harga_beli, (float) $r->subtotal);
+					$total_nilai += (float) $r->subtotal;
+				}
+				return array('Laporan Pembelian', $periode, $headers, $rows, array('Total Nilai Pembelian' => format_rupiah($total_nilai)));
+
+			case 'stok':
+				$this->require_permission('laporan_stok', 'view');
+				$gudang_id = $this->input->get('gudang_id');
+				$produk_id = $this->input->get('produk_id');
+				$detail = $this->Laporan_model->kartu_stok_detail($dari, $sampai, $gudang_id, $produk_id);
+
+				$headers = array('Tanggal', 'Gudang', 'Produk', 'Tipe', 'Qty', 'Satuan', 'Saldo Akhir', 'Referensi');
+				$rows = array();
+				foreach ($detail as $r)
+				{
+					$rows[] = array(format_tanggal($r->tanggal, true), $r->gudang_nama, $r->produk_nama, ucfirst($r->tipe), (float) $r->qty, $r->satuan, (float) $r->saldo_akhir, $r->referensi);
+				}
+				return array('Laporan Stok & Mutasi', $periode, $headers, $rows, array());
+
+			case 'laba_rugi':
+				$this->require_permission('laporan_laba_rugi', 'view');
+				$lr = $this->Laporan_model->laba_rugi($dari, $sampai);
+
+				$headers = array('Komponen', 'Nilai');
+				$rows = array(
+					array('Pendapatan Kotor', format_rupiah($lr['pendapatan'])),
+					array('Retur Penjualan', '(' . format_rupiah($lr['retur']) . ')'),
+					array('Pendapatan Bersih', format_rupiah($lr['pendapatan_bersih'])),
+					array('Harga Pokok Penjualan (HPP)', '(' . format_rupiah($lr['hpp']) . ')'),
+					array('Laba Kotor', format_rupiah($lr['laba_kotor'])),
+					array('Biaya Operasional', '(' . format_rupiah($lr['biaya_operasional']) . ')'),
+					array('Laba Bersih', format_rupiah($lr['laba_bersih'])),
+				);
+				return array('Laporan Laba Rugi', $periode, $headers, $rows, array());
+
+			default:
+				show_404();
+		}
+	}
+}

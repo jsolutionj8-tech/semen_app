@@ -65,6 +65,21 @@ Menu *Keuangan → Kas Masuk / Keluar* adalah satu buku kas yang menyatukan selu
 - **Manual** — tombol "Catat Transaksi" untuk hal di luar transaksi jual-beli, mis. setor modal (Kas Masuk) atau biaya operasional seperti listrik/gaji (Kas Keluar). Hanya baris manual yang bisa dihapus, dan **hanya baris paling akhir** yang boleh dihapus (menjaga saldo berjalan tetap benar).
 - Daftar bisa difilter per tipe (Masuk/Keluar) dan rentang tanggal. Kartu **Saldo Kas** juga tampil di Dashboard.
 
+## Laporan
+
+Menu *Laporan* berisi empat halaman, semuanya bersifat lihat-saja (tidak ada tambah/ubah/hapus) dan masing-masing punya form filter periode tanggal (default: awal bulan berjalan s.d. hari ini) di bagian atas:
+
+1. **Penjualan** — filter tambahan: Pelanggan &amp; Produk. Menampilkan kartu ringkasan (total omzet, total qty, jumlah pelanggan bertransaksi), grafik tren omzet harian, dua tabel ringkasan (per pelanggan dan per produk), serta tabel detail tiap baris transaksi. Hanya order berstatus **Selesai** yang dihitung.
+2. **Pembelian** — sama polanya dengan Penjualan, filter tambahan: Supplier &amp; Produk. Dihitung dari barang yang **benar-benar diterima** (`Penerimaan Barang`), bukan dari nilai PO yang mungkin belum sepenuhnya datang.
+3. **Stok &amp; Mutasi** — filter tambahan: Gudang &amp; Produk. Tabel pertama meringkas total masuk/keluar/penyesuaian dan saldo terakhir per produk+gudang dalam periode; tabel kedua menampilkan riwayat mentah tiap baris kartu stok (referensi dokumen sumbernya ikut ditampilkan).
+4. **Laba Rugi** — hanya filter tanggal. Menampilkan rincian bertingkat: Pendapatan Kotor &rarr; dikurangi Retur &rarr; Pendapatan Bersih &rarr; dikurangi HPP &rarr; Laba Kotor &rarr; dikurangi Biaya Operasional &rarr; Laba Bersih. HPP dihitung dari harga beli produk **saat ini** (bukan harga beli historis saat transaksi), dan biaya operasional diambil dari buku Kas kategori "operasional" pada periode yang sama — keduanya dicatat sebagai keterangan di bawah tabel.
+
+**Export** — setiap halaman laporan punya tombol **Excel** dan **PDF** di kanan atas yang mengunduh data sesuai filter yang sedang aktif di layar (bukan seluruh data). File Excel berisi angka mentah (siap diolah lebih lanjut), file PDF sudah diformat rapi siap cetak/kirim.
+
+Hak akses tiap laporan terpisah per halaman (`laporan_penjualan`, `laporan_pembelian`, `laporan_stok`, `laporan_laba_rugi`) — role Kasir/Sales bawaan hanya melihat Laporan Penjualan, role Gudang hanya Laporan Stok &amp; Mutasi, sedangkan Owner/Admin melihat keempatnya.
+
+**Dashboard analitik** — halaman Dashboard menampilkan grafik gabungan tren penjualan, pembelian, dan kas masuk/keluar untuk 6 bulan terakhir, di samping kartu ringkasan master data, notifikasi stok minimum, dan saldo kas yang sudah ada sebelumnya.
+
 ## Manajemen User
 
 *Pengguna & Hak Akses → Manajemen User*: menambah/mengubah akun, menetapkan role, dan mengaktifkan/menonaktifkan akun. Saat mengubah user, kolom password boleh dikosongkan bila tidak ingin menggantinya. Anda tidak dapat menghapus akun Anda sendiri yang sedang login.

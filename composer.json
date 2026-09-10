@@ -1,0 +1,14 @@
+{
+    "name": "semen-app/semen-app",
+    "description": "Dependency export (Excel/PDF) untuk modul Laporan Semen App",
+    "require": {
+        "php": ">=7.4",
+        "phpoffice/phpspreadsheet": "^1.29",
+        "dompdf/dompdf": "^2.0"
+    },
+    "config": {
+        "platform": {
+            "php": "7.4"
+        }
+    }
+}

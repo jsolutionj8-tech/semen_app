@@ -96,9 +96,28 @@ Input manual (mis. setor modal, biaya operasional) tersedia lewat halaman Kas se
 
 Hak akses baru: `kas`. Kasir mendapat lihat+tambah (mencatat kas harian) tapi tidak hapus; hapus hanya untuk Owner/Admin.
 
-## Rencana Tabel Modul Berikutnya (belum dibuat)
+## Laporan & Export
 
-- **Laporan**: tidak menambah tabel transaksi baru — seluruh data transaksi sudah tersedia di modul-modul sebelumnya. Akan menambah dependency export (mis. DomPDF/PhpSpreadsheet) untuk PDF/Excel.
+Sumber kebenaran: [`database/06_laporan.sql`](../database/06_laporan.sql). Tidak ada tabel baru — modul ini murni query baca (`SELECT ... JOIN ... GROUP BY`) terhadap tabel yang sudah ada di modul Penjualan, Pembelian, Persediaan, dan Keuangan. Migrasi `06_laporan.sql` hanya menambahkan baris `role_permissions` untuk empat module_key baru.
+
+| Laporan | Sumber data | Method di `Laporan_model` |
+|---------|-------------|----------------------------|
+| Penjualan (per periode/pelanggan/produk) | `sales_orders` + `sales_order_items` (status `selesai`) | `penjualan()`, `penjualan_per_pelanggan()`, `penjualan_per_produk()`, `tren_penjualan()` |
+| Pembelian (per periode/supplier/produk) | `penerimaan_barang` + `penerimaan_barang_items` | `pembelian()`, `pembelian_per_supplier()`, `pembelian_per_produk()`, `tren_pembelian()` |
+| Stok & Mutasi | `kartu_stok` (ledger yang sama dipakai Pembelian/Penjualan/Persediaan) | `stok_mutasi()` (ringkasan per produk+gudang), `kartu_stok_detail()` (baris mentah) |
+| Laba Rugi sederhana | `sales_order_items` + `produk.harga_beli` (HPP) + `retur_penjualan_items` + `kas` (biaya operasional) | `laba_rugi()` |
+| Tren Dashboard (6 bulan) | Gabungan `sales_orders`, `penerimaan_barang`, `kas`, dikelompokkan per bulan | `tren_bulanan()` |
+
+Catatan penting soal akurasi angka:
+- **HPP pada Laba Rugi dihitung dari `produk.harga_beli` saat ini**, bukan harga beli historis saat transaksi terjadi — bila harga beli produk pernah diedit setelah suatu penjualan tercatat, laba rugi periode lampau akan ikut bergeser mengikuti harga terbaru. Ini keputusan desain sadar (kesederhanaan) sesuai cakupan awal modul ("laba rugi sederhana"), bukan bug.
+- **Biaya operasional** hanya mengambil baris `kas` dengan `tipe = 'keluar'` DAN `kategori = 'operasional'` — kas keluar kategori lain (mis. pembayaran hutang) sengaja tidak dihitung ganda karena sudah tercermin di HPP/pembelian.
+- Semua query laporan memfilter status transaksi yang relevan (`sales_orders.status = 'selesai'`, dst.) sehingga draft/batal tidak ikut terhitung.
+
+**Export Excel/PDF** dilayani oleh satu library generik, [`application/libraries/Report_exporter.php`](../application/libraries/Report_exporter.php), dipakai bersama oleh keempat laporan lewat `Laporan::export_excel($jenis)` / `Laporan::export_pdf($jenis)` (`$jenis`: `penjualan`/`pembelian`/`stok`/`laba_rugi`). Filter query string pada URL laporan yang sedang dibuka (tanggal, pelanggan, dsb.) ikut dibawa ke export, sehingga file yang diunduh selalu konsisten dengan apa yang sedang ditampilkan di layar. Dependency: `phpoffice/phpspreadsheet` (Excel) dan `dompdf/dompdf` (PDF) via Composer — lihat [`composer.json`](../composer.json). Folder `vendor/` disertakan di repo agar tidak wajib menjalankan `composer install` saat instalasi baru.
+
+Hak akses baru: `laporan_penjualan`, `laporan_pembelian`, `laporan_stok`, `laporan_laba_rugi` — hanya kolom `can_view` yang relevan (laporan bersifat baca-saja, tidak ada tambah/ubah/hapus). Kasir & Sales hanya mendapat `laporan_penjualan` (relevan dengan pekerjaan mereka); Gudang hanya `laporan_stok`; Owner/Admin mendapat akses penuh ke seluruh laporan.
+
+**Dashboard analitik** (`Dashboard::index()`) menambahkan grafik tren 6 bulan terakhir (penjualan, pembelian, kas masuk/keluar) dari `Laporan_model::tren_bulanan()`, ditampilkan hanya bila user punya akses lihat ke minimal salah satu dari `laporan_penjualan`/`laporan_pembelian`/`kas`.
 
 ## Kredensial Default
 

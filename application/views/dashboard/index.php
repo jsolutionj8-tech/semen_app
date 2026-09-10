@@ -1,7 +1,7 @@
 <div class="page-header">
 	<div>
 		<h4>Dashboard</h4>
-		<div class="text-muted">Ringkasan master data, stok, dan kas. Modul Laporan menyusul pada tahap berikutnya.</div>
+		<div class="text-muted">Ringkasan master data, stok, kas, dan tren transaksi 6 bulan terakhir.</div>
 	</div>
 </div>
 
@@ -67,6 +67,15 @@
 	<?php endif; ?>
 </div>
 
+<?php if ($tren !== null): ?>
+<div class="card mb-4">
+	<div class="card-body">
+		<h6 class="mb-3">Tren Penjualan, Pembelian &amp; Kas (6 Bulan Terakhir)</h6>
+		<canvas id="chartTrenDashboard" height="90"></canvas>
+	</div>
+</div>
+<?php endif; ?>
+
 <?php if (!empty($low_stock)): ?>
 <div class="card mb-4">
 	<div class="card-body">
@@ -110,9 +119,30 @@
 					<tr><td>Penjualan (Order, Invoice, Surat Jalan, Retur, Piutang)</td><td><span class="badge bg-success-subtle text-success">Tersedia</span></td></tr>
 					<tr><td>Persediaan (Kartu Stok, Mutasi, Stok Opname)</td><td><span class="badge bg-success-subtle text-success">Tersedia</span></td></tr>
 					<tr><td>Keuangan (Kas Masuk/Keluar)</td><td><span class="badge bg-success-subtle text-success">Tersedia</span></td></tr>
-					<tr><td>Laporan &amp; Dashboard Analitik</td><td><span class="badge bg-secondary-subtle text-secondary">Tahap Berikutnya</span></td></tr>
+					<tr><td>Laporan &amp; Dashboard Analitik</td><td><span class="badge bg-success-subtle text-success">Tersedia</span></td></tr>
 				</tbody>
 			</table>
 		</div>
 	</div>
 </div>
+
+<?php if ($tren !== null): ?>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+<script>
+new Chart(document.getElementById('chartTrenDashboard'), {
+	type: 'bar',
+	data: {
+		labels: <?= json_encode($tren['label']) ?>,
+		datasets: [
+			{ type: 'bar', label: 'Penjualan', data: <?= json_encode($tren['penjualan']) ?>, backgroundColor: '#e8710a' },
+			{ type: 'bar', label: 'Pembelian', data: <?= json_encode($tren['pembelian']) ?>, backgroundColor: '#2c6fd1' },
+			{ type: 'line', label: 'Kas Masuk', data: <?= json_encode($tren['kas_masuk']) ?>, borderColor: '#1cae6f', backgroundColor: '#1cae6f', tension: .3 },
+			{ type: 'line', label: 'Kas Keluar', data: <?= json_encode($tren['kas_keluar']) ?>, borderColor: '#d1372c', backgroundColor: '#d1372c', tension: .3 },
+		]
+	},
+	options: {
+		scales: { y: { ticks: { callback: (v) => 'Rp ' + (v / 1000000).toLocaleString('id-ID') + 'jt' } } }
+	}
+});
+</script>
+<?php endif; ?>

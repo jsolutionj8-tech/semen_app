@@ -12,6 +12,7 @@ class Dashboard extends Auth_Controller {
 		$this->load->model('Supplier_model');
 		$this->load->model('Stok_model');
 		$this->load->model('Kas_model');
+		$this->load->model('Laporan_model');
 	}
 
 	public function index()
@@ -35,6 +36,9 @@ class Dashboard extends Auth_Controller {
 		}
 
 		$data['saldo_kas'] = $this->auth->can('kas', 'view') ? $this->Kas_model->saldo_saat_ini() : null;
+
+		$can_tren = $this->auth->can('laporan_penjualan', 'view') || $this->auth->can('laporan_pembelian', 'view') || $this->auth->can('kas', 'view');
+		$data['tren'] = $can_tren ? $this->Laporan_model->tren_bulanan(6) : null;
 
 		$this->render('dashboard/index', $data);
 	}
