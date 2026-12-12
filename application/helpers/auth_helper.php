@@ -64,7 +64,7 @@ if (!function_exists('can_view_menu_group'))
 	{
 		foreach ($children as $child)
 		{
-			if (isset($child['key']) && has_permission($child['key'], 'view'))
+			if (!empty($child['public']) || (isset($child['key']) && has_permission($child['key'], 'view')))
 			{
 				return true;
 			}

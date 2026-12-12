@@ -9,6 +9,8 @@ defined('BASEPATH') OR exit('No direct script access allowed');
 | dengan kolom `module_key` pada tabel role_permissions. Item tanpa
 | 'url' dianggap sebagai grup (parent) dan hanya tampil bila salah satu
 | child-nya dapat diakses oleh role yang sedang login.
+| Item dengan 'public' => true tampil untuk semua user yang login dan
+| tidak ikut diatur di halaman Hak Akses.
 */
 $config['menu'] = array(
 	array(
@@ -82,6 +84,13 @@ $config['menu'] = array(
 			array('key' => 'user', 'label' => 'Manajemen User',  'icon' => 'bi-person-badge',  'url' => 'user'),
 			array('key' => 'role', 'label' => 'Role & Hak Akses','icon' => 'bi-shield-lock',   'url' => 'role'),
 			array('key' => 'log',  'label' => 'Log Aktivitas',   'icon' => 'bi-clock-history', 'url' => 'log'),
+		),
+	),
+	array(
+		'label'    => 'Bantuan',
+		'icon'     => 'bi-question-circle',
+		'children' => array(
+			array('key' => 'panduan', 'label' => 'Manual Book', 'icon' => 'bi-book', 'url' => 'panduan', 'public' => true, 'new_tab' => true),
 		),
 	),
 );

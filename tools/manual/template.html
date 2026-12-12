@@ -1,0 +1,552 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Manual Book — Semen App</title>
+<style>
+:root{--nav:#1c2b39;--nav-text:#b7c5d3;--accent:#e8710a;--bg:#f4f6f9;--line:#e6e9ee;--text:#1f2933;--muted:#5f6b7a;--note:#fff7ed;--tip:#eef6ff}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:16px}
+body{margin:0;font:15px/1.65 "Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif;color:var(--text);background:var(--bg)}
+a{color:#b45309}
+.toc{position:fixed;inset:0 auto 0 0;width:280px;background:var(--nav);color:var(--nav-text);overflow-y:auto;padding:20px 0 40px}
+.toc .brand{color:#fff;font-weight:700;font-size:18px;padding:0 22px 4px}
+.toc .sub{font-size:12.5px;padding:0 22px 14px;border-bottom:1px solid #2c4054;margin-bottom:10px}
+.toc ol{list-style:none;margin:0;padding:0}
+.toc>ol>li>a{display:block;padding:7px 22px;color:#e6edf3;text-decoration:none;font-weight:600;font-size:14px}
+.toc ol ol a{display:block;padding:4px 22px 4px 38px;color:var(--nav-text);text-decoration:none;font-size:13px}
+.toc a:hover,.toc a.on{color:#fff;background:#24384a}
+.toc a.on{box-shadow:inset 3px 0 0 var(--accent)}
+main{margin-left:280px;padding:32px 48px 80px;max-width:1180px}
+header.cover{background:#fff;border:1px solid var(--line);border-radius:12px;padding:32px 36px;margin-bottom:28px;border-top:5px solid var(--accent)}
+header.cover h1{margin:0 0 6px;font-size:30px}
+header.cover p{margin:4px 0;color:var(--muted)}
+section{background:#fff;border:1px solid var(--line);border-radius:12px;padding:26px 36px 30px;margin-bottom:26px}
+h2{font-size:23px;margin:0 0 14px;padding-bottom:10px;border-bottom:2px solid var(--line)}
+h2 .num{color:var(--accent);margin-right:8px}
+h3{font-size:18px;margin:30px 0 10px;color:#14212d}
+h4{font-size:15.5px;margin:20px 0 6px}
+.path{display:inline-block;background:#f1f3f6;border:1px solid var(--line);border-radius:6px;padding:1px 9px;font-size:13px;color:#334155;margin-bottom:8px}
+figure{margin:16px 0 22px}
+figure img{display:block;max-width:100%;border:1px solid #d6dbe1;border-radius:8px;box-shadow:0 2px 10px rgba(15,23,42,.08)}
+figcaption{font-size:13px;color:var(--muted);margin-top:7px;text-align:center}
+.noimg{border:2px dashed #cbd2da;border-radius:8px;padding:38px 20px;text-align:center;color:#8a96a3;background:#fafbfc;font-size:13.5px}
+table{border-collapse:collapse;width:100%;margin:10px 0 16px;font-size:14px}
+th,td{border:1px solid var(--line);padding:7px 10px;text-align:left;vertical-align:top}
+th{background:#f6f8fa;font-weight:600}
+.box{border-radius:8px;padding:11px 16px;margin:14px 0;border-left:4px solid}
+.box.note{background:var(--note);border-color:var(--accent)}
+.box.tip{background:var(--tip);border-color:#3b82f6}
+.box b:first-child{display:block;margin-bottom:2px}
+.flow{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:12px 0 18px}
+.flow span{background:#fff4e8;border:1px solid #f6c08f;border-radius:20px;padding:4px 13px;font-size:13.5px;font-weight:600;color:#7c3d06}
+.flow i{font-style:normal;color:#9aa5b1}
+kbd,.btn{display:inline-block;border:1px solid #cfd6de;border-bottom-width:2px;border-radius:5px;padding:0 7px;font:600 12.5px/1.6 inherit;background:#fff;white-space:nowrap}
+.btn{background:#fff4e8;border-color:#f3b77c;color:#7c3d06}
+ol.steps>li,ul>li{margin:3px 0}
+.status{display:inline-block;border-radius:10px;padding:0 8px;font-size:12.5px;font-weight:600;background:#eef1f4}
+@media (max-width:900px){.toc{position:static;width:auto}main{margin:0;padding:18px}section{padding:20px}}
+@media print{.toc{display:none}main{margin:0;padding:0;max-width:none}body{background:#fff;font-size:12pt}section,header.cover{border:none;padding:0;page-break-before:always}header.cover{page-break-before:auto}figure{page-break-inside:avoid}}
+</style>
+</head>
+<body>
+<nav class="toc" id="toc">
+	<div class="brand">Manual Book</div>
+	<div class="sub">Semen App — Sistem Distribusi Semen &amp; Bahan Bangunan</div>
+	<ol id="tocList"></ol>
+</nav>
+<main>
+<header class="cover">
+	<h1>Manual Book Semen App</h1>
+	<p>Panduan penggunaan seluruh menu aplikasi, langkah demi langkah, untuk semua pengguna.</p>
+	<p>Versi dokumen: {{TANGGAL}} &nbsp;·&nbsp; Gunakan <kbd>Ctrl</kbd> + <kbd>P</kbd> untuk mencetak atau menyimpan sebagai PDF.</p>
+</header>
+
+<!-- ============================================================ -->
+<section id="pendahuluan">
+	<h2>Pendahuluan</h2>
+	<p>Semen App dipakai untuk mencatat seluruh kegiatan distribusi: data master (produk, gudang, pelanggan, supplier, armada), pembelian ke supplier, penjualan ke pelanggan, persediaan di gudang, kas, sampai laporan keuangan.</p>
+	<p>Aplikasi dipakai bersama oleh beberapa perusahaan dalam satu grup: <b>CV MBI, PT ANS, PT LIA, dan PAL JAYA</b>. Transaksi, stok, dan kas setiap perusahaan tercatat terpisah.</p>
+
+	<h3>Alur kerja utama</h3>
+	<h4>Pembelian</h4>
+	<div class="flow"><span>Purchase Order</span><i>→</i><span>Kirim ke Supplier</span><i>→</i><span>Penerimaan Barang</span><i>→</i><span>Stok bertambah</span><i>→</i><span>Hutang Supplier</span><i>→</i><span>Pembayaran (Kas Keluar)</span></div>
+	<h4>Penjualan</h4>
+	<div class="flow"><span>Order Penjualan</span><i>→</i><span>Proses Order</span><i>→</i><span>Stok berkurang</span><i>→</i><span>Tunai: Kas Masuk / Kredit: Piutang</span><i>→</i><span>Cetak Invoice &amp; Surat Jalan</span></div>
+	<h4>Antar perusahaan</h4>
+	<div class="flow"><span>Transfer Antar PT</span><i>→</i><span>Stok pindah kepemilikan</span><i>→</i><span>Piutang (pengirim) &amp; Hutang (penerima)</span><i>→</i><span>Pelunasan</span></div>
+
+	<h3>Pola tombol yang sama di semua halaman</h3>
+	<table>
+		<tr><th style="width:190px">Tombol / Ikon</th><th>Fungsi</th></tr>
+		<tr><td><span class="btn">+ Tambah …</span> / <span class="btn">Buat …</span></td><td>Membuat data baru. Letaknya di kanan atas halaman daftar.</td></tr>
+		<tr><td>Kotak pencarian + <span class="btn">Cari</span></td><td>Menyaring isi tabel berdasarkan kata kunci (kode, nama, nomor dokumen, dll).</td></tr>
+		<tr><td>Ikon mata</td><td>Membuka detail dokumen.</td></tr>
+		<tr><td>Ikon pensil</td><td>Mengubah data.</td></tr>
+		<tr><td>Ikon tempat sampah</td><td>Menghapus data. Sistem selalu meminta konfirmasi lebih dulu.</td></tr>
+		<tr><td>Saklar <b>Aktif</b></td><td>Menonaktifkan data tanpa menghapusnya. Data nonaktif tidak muncul di pilihan transaksi baru, tetapi riwayatnya tetap ada.</td></tr>
+	</table>
+	<div class="box tip"><b>Menu dan tombol menyesuaikan hak akses.</b>Anda hanya melihat menu dan tombol yang diizinkan untuk role Anda. Jika ada menu di manual ini yang tidak muncul di layar Anda, berarti role Anda tidak punya akses ke menu tersebut. Hubungi Owner/Admin bila memerlukannya.</div>
+</section>
+
+<!-- ============================================================ -->
+<section id="login">
+	<h2>Login, Pilih Perusahaan &amp; Logout</h2>
+
+	<h3 id="login-masuk">Masuk ke aplikasi</h3>
+	<ol class="steps">
+		<li>Buka alamat aplikasi di browser (Chrome, Edge, atau Firefox).</li>
+		<li>Isi <b>Username</b> dan <b>Password</b> yang diberikan administrator.</li>
+		<li>Klik <span class="btn">Login</span>.</li>
+	</ol>
+	<figure><img data-shot="login" alt="Halaman login"><figcaption>Halaman login</figcaption></figure>
+	<div class="box note"><b>Login ditolak?</b>Pesan "Username atau password salah" berarti data yang diisi keliru. Pesan "Akun Anda tidak aktif" atau "belum ditugaskan ke perusahaan mana pun" berarti akun perlu diaktifkan atau diberi akses oleh administrator.</div>
+
+	<h3 id="login-pilih">Memilih perusahaan</h3>
+	<p>Jika Anda punya akses ke lebih dari satu perusahaan, setelah login muncul halaman <b>Pilih Perusahaan</b>. Klik perusahaan tempat Anda akan bekerja. Jika Anda hanya punya akses ke satu perusahaan, halaman ini dilewati dan Anda langsung masuk ke Dashboard.</p>
+	<figure><img data-shot="pilih" alt="Halaman pilih perusahaan"><figcaption>Halaman Pilih Perusahaan</figcaption></figure>
+
+	<h3 id="login-ganti">Mengganti perusahaan &amp; logout</h3>
+	<p>Perusahaan yang sedang aktif selalu tampil di kanan atas. <b>Semua data yang Anda lihat dan input berlaku untuk perusahaan itu.</b></p>
+	<ul>
+		<li><b>Ganti perusahaan:</b> klik nama perusahaan di kanan atas, lalu pilih perusahaan lain. Menu otomatis menyesuaikan role Anda di perusahaan tujuan.</li>
+		<li><b>Logout:</b> klik nama Anda di kanan atas, lalu pilih <span class="btn">Logout</span>. Selalu logout bila memakai komputer bersama.</li>
+	</ul>
+	<figure><img data-shot="topbar" alt="Menu ganti perusahaan di kanan atas"><figcaption>Menu ganti perusahaan di kanan atas</figcaption></figure>
+	<div class="box tip"><b>Nomor dokumen per perusahaan.</b>Nomor dokumen diawali kode perusahaan, misalnya <code>MBI/SO/2612/0001</code> (CV MBI, Order Penjualan, Desember 2026, urutan ke-1). Urutan dimulai lagi dari 1 setiap bulan.</div>
+</section>
+
+<!-- ============================================================ -->
+<section id="dashboard">
+	<h2>Dashboard</h2>
+	<span class="path">Menu: Dashboard</span>
+	<p>Halaman pertama setelah login. Isinya ringkasan kondisi perusahaan aktif:</p>
+	<ul>
+		<li><b>Kartu ringkasan:</b> jumlah produk, gudang, pelanggan, supplier, serta saldo kas.</li>
+		<li><b>Grafik 6 bulan terakhir:</b> tren penjualan, pembelian, serta kas masuk dan keluar.</li>
+		<li><b>Notifikasi Stok Minimum:</b> daftar produk yang stoknya sudah sama dengan atau di bawah batas minimum. Segera buat Purchase Order untuk produk ini.</li>
+		<li><b>Ringkasan Semua Perusahaan</b> (khusus Super Admin): omzet bulan ini, saldo kas, piutang, hutang, dan nilai stok setiap perusahaan, dengan tombol untuk langsung pindah ke perusahaan tersebut.</li>
+	</ul>
+	<figure><img data-shot="dashboard" alt="Dashboard"><figcaption>Dashboard</figcaption></figure>
+</section>
+
+<!-- ============================================================ -->
+<section id="master">
+	<h2>Master Data</h2>
+	<p>Master data <b>dipakai bersama oleh semua perusahaan</b>. Cukup diinput sekali dan bisa dipakai oleh CV MBI, PT ANS, PT LIA, maupun PAL JAYA. Kode setiap data dibuat otomatis oleh sistem dan tampil di form sebagai kolom yang tidak bisa diubah.</p>
+	<table>
+		<tr><th>Menu</th><th>Format kode</th><th>Contoh</th></tr>
+		<tr><td>Produk Semen</td><td>MB- + 4 digit</td><td>MB-0001</td></tr>
+		<tr><td>Gudang / Cabang</td><td>GD + 3 digit</td><td>GD001</td></tr>
+		<tr><td>Pelanggan</td><td>PLG + 4 digit</td><td>PLG0001</td></tr>
+		<tr><td>Supplier / Pabrik</td><td>SU- + 3 digit</td><td>SU-001</td></tr>
+		<tr><td>Armada &amp; Sopir</td><td>AN- + 3 digit</td><td>AN-001</td></tr>
+	</table>
+
+	<h3 id="produk">Produk Semen</h3>
+	<span class="path">Menu: Master Data → Produk Semen</span>
+	<p>Daftar semua barang yang dijual dan dibeli: semen, mortar, bata ringan, dan bahan bangunan lainnya.</p>
+	<figure><img data-shot="produk" alt="Daftar produk"><figcaption>Daftar produk</figcaption></figure>
+	<h4>Menambah produk</h4>
+	<ol class="steps">
+		<li>Klik <span class="btn">+ Tambah Produk</span>.</li>
+		<li>Isi kolom berikut lalu klik <span class="btn">Simpan</span>.</li>
+	</ol>
+	<table>
+		<tr><th style="width:170px">Kolom</th><th>Keterangan</th></tr>
+		<tr><td>Kode Produk</td><td>Otomatis (MB-xxxx), tidak perlu diisi.</td></tr>
+		<tr><td>Nama Produk <i>(wajib)</i></td><td>Nama barang, misalnya "Acian MM 202".</td></tr>
+		<tr><td>Jenis</td><td>Jenis semen (PCC/OPC/PPC) atau kategori barang.</td></tr>
+		<tr><td>Merek</td><td>Merek dagang.</td></tr>
+		<tr><td>Kemasan</td><td>Misalnya Zak 40kg, Zak 50kg, atau Curah.</td></tr>
+		<tr><td>Satuan <i>(wajib)</i></td><td>Satuan hitung: Sak, Zak, PCS, M3, Mtr, Btg, dan sebagainya.</td></tr>
+		<tr><td>Harga Beli / Harga Jual <i>(wajib)</i></td><td>Harga standar. Nilai ini otomatis terisi saat membuat PO atau Order Penjualan, dan masih bisa diubah per transaksi.</td></tr>
+		<tr><td>Stok Minimum</td><td>Batas peringatan. Jika stok turun sampai angka ini, produk muncul di Notifikasi Stok Minimum di Dashboard.</td></tr>
+		<tr><td>Aktif</td><td>Matikan saklar ini untuk produk yang tidak dijual lagi.</td></tr>
+	</table>
+	<figure><img data-shot="produk-form" alt="Form tambah produk"><figcaption>Form tambah produk</figcaption></figure>
+
+	<h3 id="gudang">Gudang / Cabang</h3>
+	<span class="path">Menu: Master Data → Gudang / Cabang</span>
+	<p>Lokasi penyimpanan barang. Satu gudang fisik bisa menyimpan stok milik beberapa perusahaan, dan saldo setiap perusahaan tetap terpisah. Isi <b>Nama Gudang</b> (wajib), Alamat, Telepon, dan Penanggung Jawab.</p>
+	<figure><img data-shot="gudang" alt="Daftar gudang"><figcaption>Daftar gudang</figcaption></figure>
+	<figure><img data-shot="gudang-form" alt="Form gudang"><figcaption>Form tambah gudang</figcaption></figure>
+
+	<h3 id="pelanggan">Pelanggan</h3>
+	<span class="path">Menu: Master Data → Pelanggan</span>
+	<p>Data pembeli. Isi kolom berikut:</p>
+	<ul>
+		<li><b>Nama Pelanggan</b> (wajib).</li>
+		<li><b>Tipe</b> (wajib): Toko Bangunan, Proyek, atau Perorangan.</li>
+		<li>Telepon, Contact Person, dan Alamat.</li>
+		<li><b>Limit Kredit:</b> batas nilai pembelian secara tempo.</li>
+	</ul>
+	<figure><img data-shot="pelanggan" alt="Daftar pelanggan"><figcaption>Daftar pelanggan</figcaption></figure>
+	<figure><img data-shot="pelanggan-form" alt="Form pelanggan"><figcaption>Form tambah pelanggan</figcaption></figure>
+
+	<h3 id="supplier">Supplier / Pabrik</h3>
+	<span class="path">Menu: Master Data → Supplier / Pabrik</span>
+	<p>Data pemasok barang. Isi kolom berikut:</p>
+	<ul>
+		<li><b>Nama Supplier</b> (wajib).</li>
+		<li><b>Tipe</b> (wajib): <b>Pabrik</b> (produsen langsung) atau <b>Agen</b> (distributor/perantara).</li>
+		<li>Telepon, Contact Person, dan Alamat.</li>
+	</ul>
+	<figure><img data-shot="supplier" alt="Daftar supplier"><figcaption>Daftar supplier</figcaption></figure>
+	<figure><img data-shot="supplier-form" alt="Form supplier"><figcaption>Form tambah supplier</figcaption></figure>
+
+	<h3 id="armada">Armada &amp; Sopir</h3>
+	<span class="path">Menu: Master Data → Armada &amp; Sopir</span>
+	<p>Kendaraan atau angkutan pengiriman. Isi <b>Nama Kendaraan / Angkutan</b> (wajib), Plat Nomor, Nama Sopir, dan No. HP Sopir. Armada dipilih saat membuat Order Penjualan dan tercetak di Surat Jalan.</p>
+	<figure><img data-shot="armada" alt="Daftar armada"><figcaption>Daftar armada</figcaption></figure>
+	<figure><img data-shot="armada-form" alt="Form armada"><figcaption>Form tambah armada</figcaption></figure>
+	<div class="box note"><b>Hapus atau nonaktifkan?</b>Data master yang sudah pernah dipakai di transaksi sebaiknya <b>dinonaktifkan</b> lewat saklar Aktif, bukan dihapus. Dengan begitu riwayat transaksi tetap utuh.</div>
+</section>
+
+<!-- ============================================================ -->
+<section id="pembelian">
+	<h2>Pembelian</h2>
+	<div class="flow"><span>Draft</span><i>→</i><span>Dikirim</span><i>→</i><span>Diterima Sebagian</span><i>→</i><span>Selesai</span></div>
+
+	<h3 id="po">Purchase Order (PO)</h3>
+	<span class="path">Menu: Pembelian → Purchase Order</span>
+	<p>Pesanan pembelian ke supplier.</p>
+	<figure><img data-shot="po" alt="Daftar purchase order"><figcaption>Daftar Purchase Order</figcaption></figure>
+	<h4>Membuat PO</h4>
+	<ol class="steps">
+		<li>Klik <span class="btn">+ Buat PO</span>.</li>
+		<li>Isi <b>Tanggal</b>, pilih <b>Supplier</b> dan <b>Gudang Tujuan</b> (gudang yang akan menerima barang).</li>
+		<li>Pada tabel item, pilih <b>Produk</b> lalu isi <b>Qty</b>. <b>Harga Beli</b> otomatis terisi dari master produk dan bisa diubah. Subtotal dan total dihitung otomatis.</li>
+		<li>Klik <span class="btn">+ Tambah Item</span> untuk menambah baris produk lain.</li>
+		<li>Isi <b>Catatan</b> bila perlu, lalu klik <span class="btn">Simpan</span>. PO tersimpan dengan status <span class="status">Draft</span>.</li>
+	</ol>
+	<figure><img data-shot="po-form" alt="Form purchase order"><figcaption>Form Purchase Order</figcaption></figure>
+	<h4>Mengirim PO ke supplier</h4>
+	<p>Buka detail PO. Selama status masih <span class="status">Draft</span>, PO masih bisa di-<span class="btn">Edit</span> atau dihapus. Jika sudah final, klik <span class="btn">Kirim ke Supplier</span>. PO terkunci, statusnya menjadi <span class="status">Dikirim</span>, dan tombol <span class="btn">Terima Barang</span> muncul. Tombol <span class="btn">Batalkan</span> membatalkan PO yang belum menerima barang.</p>
+	<figure><img data-shot="po-view" alt="Detail purchase order"><figcaption>Detail Purchase Order beserta riwayat penerimaannya</figcaption></figure>
+
+	<h3 id="penerimaan">Penerimaan Barang</h3>
+	<span class="path">Menu: Pembelian → Penerimaan Barang</span>
+	<p>Mencatat barang yang benar-benar datang dari supplier.</p>
+	<ol class="steps">
+		<li>Dari daftar Penerimaan Barang (bagian PO yang menunggu penerimaan) atau dari detail PO, klik <span class="btn">Terima Barang</span>.</li>
+		<li>Isi <b>Tanggal Terima</b>. Untuk setiap produk, isi <b>Qty Diterima Sekarang</b>. Sistem menampilkan Qty Order, jumlah Sudah Diterima, dan Sisa sebagai panduan.</li>
+		<li>Klik <span class="btn">Simpan</span>.</li>
+	</ol>
+	<p>Penerimaan boleh <b>sebagian</b>. Contohnya, jika baru datang 300 dari 500 sak, sisanya bisa diterima lagi nanti dari PO yang sama. Setiap penerimaan otomatis:</p>
+	<ul>
+		<li>menambah stok di gudang tujuan,</li>
+		<li>membuat <b>Hutang Supplier</b> sebesar nilai barang yang diterima, dengan jatuh tempo 30 hari,</li>
+		<li>mengubah status PO menjadi <span class="status">Diterima Sebagian</span> atau <span class="status">Selesai</span>.</li>
+	</ul>
+	<figure><img data-shot="penerimaan" alt="Daftar penerimaan barang"><figcaption>Daftar Penerimaan Barang</figcaption></figure>
+	<figure><img data-shot="penerimaan-view" alt="Detail penerimaan"><figcaption>Detail penerimaan barang</figcaption></figure>
+
+	<h3 id="hutang">Hutang Supplier</h3>
+	<span class="path">Menu: Pembelian → Hutang Supplier</span>
+	<p>Daftar seluruh hutang ke supplier beserta sisa dan jatuh temponya. Hutang yang lewat jatuh tempo ditandai <b>Telat</b>.</p>
+	<figure><img data-shot="hutang" alt="Daftar hutang supplier"><figcaption>Daftar Hutang Supplier</figcaption></figure>
+	<h4>Mencatat pembayaran hutang</h4>
+	<ol class="steps">
+		<li>Klik ikon mata pada hutang yang akan dibayar.</li>
+		<li>Isi <b>Tanggal Bayar</b> dan <b>Jumlah Bayar</b> (maksimal sebesar sisa hutang), serta <b>Keterangan</b> bila perlu.</li>
+		<li>Klik <span class="btn">Simpan</span>.</li>
+	</ol>
+	<p>Pembayaran boleh dicicil. Status berubah otomatis: <span class="status">Belum Lunas</span> → <span class="status">Lunas Sebagian</span> → <span class="status">Lunas</span>. Setiap pembayaran otomatis tercatat sebagai <b>Kas Keluar</b>.</p>
+	<figure><img data-shot="hutang-view" alt="Detail hutang supplier"><figcaption>Detail hutang dan form pembayaran</figcaption></figure>
+</section>
+
+<!-- ============================================================ -->
+<section id="penjualan">
+	<h2>Penjualan</h2>
+
+	<h3 id="so">Order Penjualan</h3>
+	<span class="path">Menu: Penjualan → Order Penjualan</span>
+	<figure><img data-shot="so" alt="Daftar order penjualan"><figcaption>Daftar Order Penjualan</figcaption></figure>
+	<h4>Membuat order</h4>
+	<ol class="steps">
+		<li>Klik <span class="btn">+ Buat Order</span>.</li>
+		<li>Isi <b>Tanggal</b>, pilih <b>Pelanggan</b> dan <b>Gudang Sumber</b> (gudang asal barang).</li>
+		<li>Pilih <b>Jenis Bayar</b>: <b>Tunai</b> atau <b>Kredit/Tempo</b>.</li>
+		<li>Pilih <b>Armada Pengiriman</b> (opsional).</li>
+		<li>Tambahkan baris produk dan isi <b>Qty</b>. <b>Harga Jual</b> otomatis terisi dari master produk dan bisa diubah.</li>
+		<li>Klik <span class="btn">Simpan</span>. Order tersimpan dengan status <span class="status">Draft</span>.</li>
+	</ol>
+	<figure><img data-shot="so-form" alt="Form order penjualan"><figcaption>Form Order Penjualan</figcaption></figure>
+	<h4>Memproses order</h4>
+	<p>Buka detail order lalu klik <span class="btn">Proses Order</span>. Stok gudang sumber langsung berkurang. Jika stok tidak cukup, sistem menolak dan menyebutkan produk serta jumlah kekurangannya. Dalam kondisi ini tidak ada data yang berubah.</p>
+	<ul>
+		<li>Order <b>Tunai</b>: langsung berstatus <span class="status">Selesai</span> dan tercatat sebagai <b>Kas Masuk</b>.</li>
+		<li>Order <b>Kredit</b>: otomatis membuat <b>Piutang Pelanggan</b> sebesar total order, dengan jatuh tempo 30 hari.</li>
+	</ul>
+	<figure><img data-shot="so-view" alt="Detail order penjualan"><figcaption>Detail Order Penjualan</figcaption></figure>
+	<h4>Mencetak Invoice &amp; Surat Jalan</h4>
+	<p>Pada order yang sudah selesai, klik <span class="btn">Cetak Invoice</span> atau <span class="btn">Cetak Surat Jalan</span>. Halaman cetak terbuka di tab baru. Tekan <kbd>Ctrl</kbd> + <kbd>P</kbd> untuk mencetak, atau pilih "Simpan sebagai PDF". Kop dokumen memakai data perusahaan dari Master Perusahaan.</p>
+	<figure><img data-shot="invoice" alt="Cetak invoice"><figcaption>Invoice</figcaption></figure>
+	<figure><img data-shot="suratjalan" alt="Cetak surat jalan"><figcaption>Surat Jalan</figcaption></figure>
+
+	<h3 id="piutang">Piutang Pelanggan</h3>
+	<span class="path">Menu: Penjualan → Piutang Pelanggan</span>
+	<p>Daftar piutang dari order kredit, lengkap dengan sisa dan jatuh tempo. Piutang yang lewat jatuh tempo ditandai <b>Telat</b>. Cara mencatat pembayaran sama dengan Hutang Supplier:</p>
+	<ol class="steps">
+		<li>Buka piutang (ikon mata).</li>
+		<li>Isi Tanggal Bayar dan Jumlah Bayar.</li>
+		<li>Klik <span class="btn">Simpan</span>.</li>
+	</ol>
+	<p>Pembayaran boleh dicicil dan otomatis tercatat sebagai <b>Kas Masuk</b>.</p>
+	<figure><img data-shot="piutang" alt="Daftar piutang pelanggan"><figcaption>Daftar Piutang Pelanggan</figcaption></figure>
+
+	<h3 id="retur">Retur Penjualan</h3>
+	<span class="path">Menu: Penjualan → Retur Penjualan</span>
+	<p>Mencatat barang yang dikembalikan pelanggan.</p>
+	<ol class="steps">
+		<li>Buka detail Order Penjualan yang sudah <span class="status">Selesai</span>, lalu klik <span class="btn">Buat Retur</span>.</li>
+		<li>Isi <b>Tanggal Retur</b> dan <b>Alasan Retur</b>.</li>
+		<li>Isi <b>Qty Retur Sekarang</b> per produk. Jumlahnya tidak boleh melebihi "Sisa Bisa Diretur".</li>
+		<li>Klik <span class="btn">Simpan</span>.</li>
+	</ol>
+	<p>Retur otomatis mengembalikan stok ke gudang asal. Jika ordernya kredit, nilai piutangnya ikut berkurang.</p>
+	<figure><img data-shot="retur" alt="Daftar retur"><figcaption>Daftar Retur Penjualan</figcaption></figure>
+	<figure><img data-shot="retur-form" alt="Form retur"><figcaption>Form retur dari order penjualan</figcaption></figure>
+</section>
+
+<!-- ============================================================ -->
+<section id="persediaan">
+	<h2>Persediaan</h2>
+
+	<h3 id="stok">Kartu Stok</h3>
+	<span class="path">Menu: Persediaan → Kartu Stok</span>
+	<p>Saldo stok terkini milik perusahaan aktif, per gudang dan per produk. Produk yang stoknya di bawah stok minimum ditandai <b>Stok Menipis</b>.</p>
+	<figure><img data-shot="stok" alt="Saldo stok"><figcaption>Saldo stok per gudang</figcaption></figure>
+	<p>Klik <span class="btn">Riwayat Mutasi</span> untuk melihat setiap pergerakan barang: masuk, keluar, dan penyesuaian. Setiap baris mencantumkan nomor dokumen sumbernya. Gunakan filter Gudang dan Produk untuk mempersempit tampilan.</p>
+	<figure><img data-shot="kartu" alt="Riwayat mutasi stok"><figcaption>Riwayat mutasi (kartu stok)</figcaption></figure>
+
+	<h3 id="mutasi">Mutasi Stok</h3>
+	<span class="path">Menu: Persediaan → Mutasi Stok</span>
+	<p>Memindahkan stok antar gudang dalam perusahaan yang sama.</p>
+	<ol class="steps">
+		<li>Klik <span class="btn">+ Buat Mutasi</span>.</li>
+		<li>Isi Tanggal, pilih <b>Gudang Asal</b> dan <b>Gudang Tujuan</b>. Keduanya harus berbeda.</li>
+		<li>Tambahkan produk dan Qty, lalu klik <span class="btn">Simpan</span>. Mutasi tersimpan sebagai <span class="status">Draft</span>.</li>
+		<li>Buka detail mutasi lalu klik <span class="btn">Proses Mutasi</span>. Stok berpindah dari gudang asal ke gudang tujuan.</li>
+	</ol>
+	<figure><img data-shot="mutasi" alt="Daftar mutasi stok"><figcaption>Daftar Mutasi Stok</figcaption></figure>
+	<figure><img data-shot="mutasi-form" alt="Form mutasi stok"><figcaption>Form Mutasi Stok</figcaption></figure>
+
+	<h3 id="opname">Stok Opname</h3>
+	<span class="path">Menu: Persediaan → Stok Opname</span>
+	<p>Menyesuaikan stok sistem dengan hasil hitung fisik di gudang.</p>
+	<ol class="steps">
+		<li>Klik <span class="btn">+ Buat Opname</span>, lalu <b>Pilih Gudang</b>. Sistem menampilkan semua produk aktif beserta <b>Qty Sistem</b>.</li>
+		<li>Isi <b>Qty Fisik</b> sesuai hasil hitung. Kolom <b>Selisih</b> terhitung otomatis.</li>
+		<li>Isi Tanggal Opname dan Catatan, lalu klik <span class="btn">Simpan</span>.</li>
+	</ol>
+	<div class="box note"><b>Opname langsung berlaku.</b>Stok Opname tidak punya tahap draft. Setelah disimpan, stok produk yang selisihnya tidak nol langsung disesuaikan. Periksa angka dengan teliti sebelum menyimpan.</div>
+	<figure><img data-shot="opname" alt="Daftar stok opname"><figcaption>Daftar Stok Opname</figcaption></figure>
+	<figure><img data-shot="opname-form" alt="Form stok opname"><figcaption>Form Stok Opname</figcaption></figure>
+
+	<h3 id="transfer">Transfer Antar PT</h3>
+	<span class="path">Menu: Persediaan → Transfer Antar PT</span>
+	<p>Memindahkan stok dari perusahaan aktif ke perusahaan lain dalam grup, misalnya dari CV MBI ke PT ANS. Stok perusahaan lain tidak bisa dipakai untuk order Anda, jadi stok harus dipindahkan lebih dulu lewat menu ini.</p>
+	<ol class="steps">
+		<li>Klik <span class="btn">+ Buat Transfer</span>.</li>
+		<li>Pilih <b>Gudang Asal</b>, <b>Perusahaan Tujuan</b>, dan <b>Gudang Tujuan</b>. Gudang tujuan boleh sama dengan gudang asal; dalam hal itu hanya kepemilikan stok yang berpindah.</li>
+		<li>Isi <b>Jatuh Tempo Pelunasan</b> (dalam hari).</li>
+		<li>Tambahkan produk, Qty, dan <b>Harga Transfer</b>. Harga ini otomatis terisi dari harga beli dan bisa diubah sesuai kesepakatan.</li>
+		<li>Klik <span class="btn">Simpan</span>. Transfer tersimpan sebagai <span class="status">Draft</span>.</li>
+		<li>Buka detail transfer lalu klik <span class="btn">Proses Transfer</span>. Sistem langsung:
+			<ul>
+				<li>memindahkan stok ke perusahaan penerima,</li>
+				<li>membuat <b>piutang</b> bagi perusahaan pengirim dan <b>hutang</b> bagi perusahaan penerima.</li>
+			</ul>
+		</li>
+	</ol>
+	<p>Di perusahaan penerima, transfer ini tampil dengan tanda <b>Masuk</b> dan tidak bisa diubah. Transfer yang sudah diproses tidak bisa dibatalkan.</p>
+	<figure><img data-shot="transfer" alt="Daftar transfer antar PT"><figcaption>Daftar Transfer Antar PT</figcaption></figure>
+	<figure><img data-shot="transfer-form" alt="Form transfer antar PT"><figcaption>Form Transfer Antar PT</figcaption></figure>
+</section>
+
+<!-- ============================================================ -->
+<section id="keuangan">
+	<h2>Keuangan</h2>
+
+	<h3 id="kas">Kas Masuk / Keluar</h3>
+	<span class="path">Menu: Keuangan → Kas Masuk / Keluar</span>
+	<p>Buku kas perusahaan aktif, lengkap dengan saldo berjalan. Buku kas setiap perusahaan terpisah.</p>
+	<ul>
+		<li><b>Tercatat otomatis</b> (tidak perlu diinput):
+			<ul>
+				<li>penjualan tunai,</li>
+				<li>pembayaran piutang pelanggan,</li>
+				<li>pembayaran hutang supplier,</li>
+				<li>pelunasan hutang/piutang antar PT.</li>
+			</ul>
+			Baris otomatis membawa nomor referensi transaksinya dan tidak bisa dihapus.</li>
+		<li><b>Input manual:</b> klik <span class="btn">+ Catat Transaksi</span> untuk transaksi di luar jual-beli. Pilih <b>Tipe</b> (Kas Masuk/Keluar) dan <b>Kategori</b>:
+			<ul>
+				<li>Setor Modal,</li>
+				<li>Biaya Operasional (listrik, gaji, BBM, dan sebagainya),</li>
+				<li>Lainnya.</li>
+			</ul>
+			Setelah itu isi Tanggal, Jumlah, dan Keterangan.</li>
+		<li>Gunakan filter Tipe dan rentang tanggal untuk menyaring daftar.</li>
+	</ul>
+	<div class="box note"><b>Menghapus transaksi kas.</b>Hanya transaksi manual <b>yang paling akhir</b> yang bisa dihapus. Aturan ini menjaga saldo berjalan tetap benar.</div>
+	<div class="box tip"><b>Laba Rugi memakai kategori kas.</b>Biaya yang dicatat dengan kategori <b>Biaya Operasional</b> akan muncul di Laporan Laba Rugi.</div>
+	<figure><img data-shot="kas" alt="Buku kas"><figcaption>Buku kas</figcaption></figure>
+	<figure><img data-shot="kas-form" alt="Form catat transaksi kas"><figcaption>Form Catat Transaksi kas</figcaption></figure>
+
+	<h3 id="tagihan">Hutang/Piutang Antar PT</h3>
+	<span class="path">Menu: Keuangan → Hutang/Piutang Antar PT</span>
+	<p>Tagihan yang timbul dari Transfer Antar PT, dilihat dari sisi perusahaan aktif:</p>
+	<ul>
+		<li><b>Piutang:</b> perusahaan lain berhutang kepada kita, karena kita yang mengirim barang.</li>
+		<li><b>Hutang:</b> kita berhutang ke perusahaan lain, karena kita yang menerima barang.</li>
+	</ul>
+	<p>Untuk mencatat pelunasan, buka tagihan (ikon mata), isi Tanggal dan Jumlah Bayar, lalu klik <span class="btn">Simpan</span>. Pelunasan bisa dicicil dan dicatat dari sisi perusahaan mana pun yang terlibat. Setiap pelunasan otomatis membuat kas keluar di perusahaan yang berhutang dan kas masuk di perusahaan yang berpiutang.</p>
+	<figure><img data-shot="tagihan" alt="Hutang piutang antar PT"><figcaption>Daftar Hutang/Piutang Antar PT</figcaption></figure>
+</section>
+
+<!-- ============================================================ -->
+<section id="laporan">
+	<h2>Laporan</h2>
+	<p>Semua laporan hanya untuk dilihat. Setiap laporan punya filter periode di bagian atas; bawaannya awal bulan berjalan sampai hari ini. Atur filter lalu klik <span class="btn">Filter</span> atau <span class="btn">Terapkan</span>.</p>
+	<ul>
+		<li><span class="btn">Excel</span>: mengunduh data mentah sesuai filter, siap diolah lebih lanjut.</li>
+		<li><span class="btn">PDF</span>: mengunduh laporan yang siap dicetak atau dikirim.</li>
+		<li><b>Super Admin</b> bisa memilih perusahaan lain, atau <b>Konsolidasi</b> semua perusahaan sekaligus, langsung dari form filter.</li>
+	</ul>
+
+	<h3 id="lap-penjualan">Laporan Penjualan</h3>
+	<span class="path">Menu: Laporan → Penjualan</span>
+	<p>Filter: periode, Pelanggan, dan Produk. Isi laporan:</p>
+	<ul>
+		<li>total omzet, total qty, dan jumlah pelanggan,</li>
+		<li>grafik omzet harian,</li>
+		<li>ringkasan per pelanggan dan per produk,</li>
+		<li>detail setiap transaksi.</li>
+	</ul>
+	<p>Hanya order berstatus <b>Selesai</b> yang dihitung.</p>
+	<figure><img data-shot="lap-penjualan" alt="Laporan penjualan"><figcaption>Laporan Penjualan</figcaption></figure>
+
+	<h3 id="lap-pembelian">Laporan Pembelian</h3>
+	<span class="path">Menu: Laporan → Pembelian</span>
+	<p>Filter: periode, Supplier, dan Produk. Nilai pembelian dihitung dari barang yang <b>benar-benar diterima</b> (Penerimaan Barang), bukan dari nilai PO.</p>
+	<figure><img data-shot="lap-pembelian" alt="Laporan pembelian"><figcaption>Laporan Pembelian</figcaption></figure>
+
+	<h3 id="lap-stok">Laporan Stok &amp; Mutasi</h3>
+	<span class="path">Menu: Laporan → Stok &amp; Mutasi</span>
+	<p>Filter: periode, Gudang, dan Produk. Laporan berisi ringkasan total masuk, keluar, penyesuaian, dan saldo akhir per produk dan gudang, ditambah riwayat lengkap setiap pergerakan stok.</p>
+	<figure><img data-shot="lap-stok" alt="Laporan stok"><figcaption>Laporan Stok &amp; Mutasi</figcaption></figure>
+
+	<h3 id="lap-labarugi">Laporan Laba Rugi</h3>
+	<span class="path">Menu: Laporan → Laba Rugi</span>
+	<p>Rincian bertingkat:</p>
+	<div class="flow">
+		<span>Pendapatan Kotor</span><i>+</i><span>Penjualan Antar PT</span><i>−</i><span>Retur</span><i>=</i><span>Pendapatan Bersih</span>
+	</div>
+	<div class="flow">
+		<span>Pendapatan Bersih</span><i>−</i><span>HPP</span><i>=</i><span>Laba Kotor</span><i>−</i><span>Biaya Operasional</span><i>=</i><span>Laba Bersih</span>
+	</div>
+	<ul>
+		<li>HPP dihitung dari <b>harga beli produk saat ini</b>.</li>
+		<li>Biaya operasional diambil dari kas dengan kategori Biaya Operasional.</li>
+		<li>Pada mode konsolidasi, transfer antar PT di dalam grup dieliminasi karena bukan penjualan ke pihak luar.</li>
+	</ul>
+	<figure><img data-shot="lap-labarugi" alt="Laporan laba rugi"><figcaption>Laporan Laba Rugi</figcaption></figure>
+</section>
+
+<!-- ============================================================ -->
+<section id="pengguna">
+	<h2>Pengguna &amp; Hak Akses</h2>
+	<p>Menu ini biasanya hanya tersedia untuk Owner/Admin.</p>
+
+	<h3 id="company">Master Perusahaan <small style="font-weight:400;color:var(--muted)">(khusus Super Admin)</small></h3>
+	<span class="path">Menu: Pengguna &amp; Hak Akses → Master Perusahaan</span>
+	<p>Kolom yang dikelola untuk setiap perusahaan:</p>
+	<ul>
+		<li><b>Kode</b>: maksimal 5 huruf, dipakai sebagai awalan nomor dokumen.</li>
+		<li><b>Nama Singkat</b>: tampil di menu.</li>
+		<li>Nama Lengkap, Alamat, Telepon, Email, dan NPWP: tercetak di kop invoice, surat jalan, dan laporan.</li>
+	</ul>
+	<p>Perusahaan tidak bisa dihapus. Gunakan saklar <b>Aktif</b> untuk menonaktifkannya. Perubahan kode hanya berlaku untuk dokumen baru.</p>
+	<figure><img data-shot="company" alt="Daftar perusahaan"><figcaption>Daftar perusahaan</figcaption></figure>
+	<figure><img data-shot="company-form" alt="Form perusahaan"><figcaption>Form ubah perusahaan</figcaption></figure>
+
+	<h3 id="user">Manajemen User</h3>
+	<span class="path">Menu: Pengguna &amp; Hak Akses → Manajemen User</span>
+	<ol class="steps">
+		<li>Klik <span class="btn">+ Tambah User</span>.</li>
+		<li>Isi <b>Nama Lengkap</b>, <b>Username</b>, <b>Password</b>, Email, dan No. HP.</li>
+		<li>Pada bagian <b>Akses Perusahaan</b>, centang perusahaan yang boleh diakses, lalu pilih <b>Role</b> di masing-masing perusahaan. Satu user bisa memegang role berbeda di setiap perusahaan.</li>
+		<li><b>Super Admin</b> (hanya bisa diatur oleh Super Admin): user bisa masuk ke semua perusahaan, mengelola Master Perusahaan, dan melihat laporan konsolidasi.</li>
+		<li>Klik <span class="btn">Simpan</span>.</li>
+	</ol>
+	<p>Saat mengubah user, kosongkan kolom password jika password tidak ingin diganti. Akun yang sedang Anda pakai tidak bisa dihapus.</p>
+	<figure><img data-shot="user" alt="Daftar user"><figcaption>Daftar user</figcaption></figure>
+	<figure><img data-shot="user-form" alt="Form user"><figcaption>Form tambah user</figcaption></figure>
+
+	<h3 id="role">Role &amp; Hak Akses</h3>
+	<span class="path">Menu: Pengguna &amp; Hak Akses → Role &amp; Hak Akses</span>
+	<p>Role bawaan:</p>
+	<table>
+		<tr><th style="width:110px">Role</th><th>Cakupan akses bawaan</th></tr>
+		<tr><td>Owner</td><td>Akses penuh ke seluruh modul.</td></tr>
+		<tr><td>Admin</td><td>Akses penuh ke seluruh modul.</td></tr>
+		<tr><td>Kasir</td><td>Pelanggan, order dan retur penjualan, piutang, kas, serta pelunasan antar PT.</td></tr>
+		<tr><td>Gudang</td><td>Produk, gudang, armada, penerimaan barang, mutasi, opname, transfer antar PT, dan kartu stok.</td></tr>
+		<tr><td>Sales</td><td>Pelanggan, order dan retur penjualan, serta melihat piutang.</td></tr>
+	</table>
+	<ol class="steps">
+		<li>Klik <span class="btn">+ Tambah Role</span> untuk membuat role baru, misalnya "Supervisor Gudang".</li>
+		<li>Klik <span class="btn">Hak Akses</span> pada role untuk mengatur modul yang boleh diakses: centang <b>Lihat</b>, <b>Tambah</b>, <b>Ubah</b>, atau <b>Hapus</b> per modul.</li>
+		<li>Klik <span class="btn">Simpan</span>. Perubahan langsung berlaku tanpa perlu logout.</li>
+	</ol>
+	<p>Role Owner dan Admin tidak bisa dihapus. Role lain hanya bisa dihapus jika tidak ada user yang memakainya.</p>
+	<figure><img data-shot="role" alt="Daftar role"><figcaption>Daftar role</figcaption></figure>
+	<figure><img data-shot="role-perm" alt="Pengaturan hak akses"><figcaption>Pengaturan hak akses per modul</figcaption></figure>
+
+	<h3 id="log">Log Aktivitas</h3>
+	<span class="path">Menu: Pengguna &amp; Hak Akses → Log Aktivitas</span>
+	<p>Catatan setiap login, logout, serta aksi tambah, ubah, dan hapus data di perusahaan aktif. Setiap catatan memuat waktu, username, dan alamat IP. Gunakan log ini untuk menelusuri bila terjadi selisih data.</p>
+	<figure><img data-shot="log" alt="Log aktivitas"><figcaption>Log Aktivitas</figcaption></figure>
+</section>
+
+<!-- ============================================================ -->
+<section id="bantuan">
+	<h2>Bantuan &amp; Pertanyaan Umum</h2>
+	<p>Manual ini selalu bisa dibuka dari menu <b>Bantuan → Manual Book</b> di sidebar kiri. Menu ini tersedia untuk semua user.</p>
+	<table>
+		<tr><th style="width:40%">Masalah</th><th>Penyebab &amp; solusi</th></tr>
+		<tr><td>Menu atau tombol tidak muncul</td><td>Role Anda tidak punya hak akses ke menu atau tombol tersebut. Minta Owner/Admin mengatur Hak Akses role Anda.</td></tr>
+		<tr><td>Data tidak ditemukan padahal sudah diinput</td><td>Periksa perusahaan aktif di kanan atas. Transaksi tercatat per perusahaan.</td></tr>
+		<tr><td>Order tidak bisa diproses karena stok kurang</td><td>Stok di gudang sumber milik perusahaan aktif tidak cukup. Terima barang dari PO, lakukan Mutasi Stok dari gudang lain, atau Transfer Antar PT dari perusahaan lain.</td></tr>
+		<tr><td>Tombol Terima Barang tidak ada</td><td>PO masih berstatus Draft. Klik <span class="btn">Kirim ke Supplier</span> lebih dulu.</td></tr>
+		<tr><td>PO, Order, atau Mutasi tidak bisa diedit</td><td>Dokumen yang sudah dikirim atau diproses terkunci. Hanya dokumen berstatus Draft yang bisa diubah.</td></tr>
+		<tr><td>Transaksi kas tidak bisa dihapus</td><td>Hanya transaksi manual yang paling akhir yang bisa dihapus. Transaksi otomatis tidak bisa dihapus dari menu Kas.</td></tr>
+		<tr><td>Lupa password</td><td>Hubungi Owner/Admin untuk mengatur ulang password lewat Manajemen User.</td></tr>
+	</table>
+</section>
+</main>
+<script>
+(function(){
+	var list=document.getElementById('tocList'),n=0,f=0;
+	document.querySelectorAll('main section').forEach(function(s){
+		var h=s.querySelector('h2');n++;
+		h.insertAdjacentHTML('afterbegin','<span class="num">'+n+'.</span>');
+		var li=document.createElement('li');
+		li.innerHTML='<a href="#'+s.id+'">'+n+'. '+h.textContent.replace(/^\d+\.\s*/,'')+'</a>';
+		var subs=s.querySelectorAll('h3[id]');
+		if(subs.length){var ol=document.createElement('ol');subs.forEach(function(h3){ol.insertAdjacentHTML('beforeend','<li><a href="#'+h3.id+'">'+h3.childNodes[0].textContent.trim()+'</a></li>')});li.appendChild(ol)}
+		list.appendChild(li);
+	});
+	document.querySelectorAll('figcaption').forEach(function(c){f++;c.textContent='Gambar '+f+'. '+c.textContent});
+	var links=[].slice.call(document.querySelectorAll('.toc a'));
+	var targets=links.map(function(a){return document.getElementById(a.getAttribute('href').slice(1))});
+	function spy(){var y=window.scrollY+40,cur=0;targets.forEach(function(t,i){if(t&&t.offsetTop<=y)cur=i});links.forEach(function(a,i){a.classList.toggle('on',i===cur)})}
+	window.addEventListener('scroll',spy,{passive:true});spy();
+})();
+</script>
+</body>
+</html>

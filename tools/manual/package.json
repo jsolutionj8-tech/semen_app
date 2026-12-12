@@ -1,0 +1,12 @@
+{
+  "name": "semen-app-manual",
+  "private": true,
+  "description": "Pembuat Manual Book Semen App (screenshot + build HTML)",
+  "scripts": {
+    "capture": "node capture.js",
+    "build": "node build.js"
+  },
+  "dependencies": {
+    "puppeteer-core": "^23.0.0"
+  }
+}

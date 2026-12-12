@@ -21,9 +21,9 @@
 			<?php elseif (!empty($item['children']) && can_view_menu_group($item['children'])): ?>
 				<li class="nav-group-title"><?= $item['label'] ?></li>
 				<?php foreach ($item['children'] as $child): ?>
-					<?php if (has_permission($child['key'], 'view') && (empty($child['super_admin']) || is_super_admin())): ?>
+					<?php if ((!empty($child['public']) || has_permission($child['key'], 'view')) && (empty($child['super_admin']) || is_super_admin())): ?>
 					<li class="nav-item">
-						<a class="nav-link<?= $first_segment === $child['url'] ? ' active' : '' ?>" href="<?= site_url($child['url']) ?>">
+						<a class="nav-link<?= $first_segment === $child['url'] ? ' active' : '' ?>" href="<?= site_url($child['url']) ?>"<?= !empty($child['new_tab']) ? ' target="_blank" rel="noopener"' : '' ?>>
 							<i class="bi <?= $child['icon'] ?>"></i> <span><?= $child['label'] ?></span>
 						</a>
 					</li>

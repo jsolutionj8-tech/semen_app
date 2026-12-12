@@ -169,6 +169,7 @@ class Role extends Auth_Controller {
 			{
 				foreach ($item['children'] as $child)
 				{
+					if (!empty($child['public'])) continue;
 					$modules[] = array('key' => $child['key'], 'label' => $item['label'] . ' - ' . $child['label']);
 				}
 			}
