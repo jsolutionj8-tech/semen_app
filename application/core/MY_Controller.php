@@ -19,6 +19,13 @@ class Auth_Controller extends CI_Controller {
 			redirect('login');
 		}
 
+		// Semua halaman di dalam aplikasi bekerja dalam konteks satu
+		// perusahaan aktif -- wajib pilih dulu.
+		if (!$this->auth->has_company())
+		{
+			redirect('login/pilih-perusahaan');
+		}
+
 		$this->current_user = $this->auth->user();
 
 		$this->config->load('menu');

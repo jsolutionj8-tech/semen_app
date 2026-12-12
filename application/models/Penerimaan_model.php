@@ -6,12 +6,11 @@ class Penerimaan_model extends MY_Model {
 	protected $table    = 'penerimaan_barang';
 	protected $order_by  = 'id';
 	protected $order_dir = 'DESC';
+	protected $company_scoped = true;
 
-	public function generate_no_penerimaan()
+	public function generate_no_penerimaan($tanggal = null)
 	{
-		$last = $this->db->select('id')->order_by('id', 'DESC')->limit(1)->get($this->table)->row();
-		$next = $last ? ((int) $last->id + 1) : 1;
-		return 'GR' . date('Y') . str_pad($next, 4, '0', STR_PAD_LEFT);
+		return $this->generate_doc_no('no_penerimaan', 'GR', $tanggal);
 	}
 
 	public function get_all_with_relations($search = null)
@@ -20,6 +19,7 @@ class Penerimaan_model extends MY_Model {
 				  ->from('penerimaan_barang')
 				  ->join('purchase_orders', 'purchase_orders.id = penerimaan_barang.po_id')
 				  ->join('supplier', 'supplier.id = purchase_orders.supplier_id');
+		$this->scope('penerimaan_barang');
 
 		if ($search)
 		{
@@ -35,14 +35,15 @@ class Penerimaan_model extends MY_Model {
 
 	public function get_with_relations($id)
 	{
-		return $this->db->select('penerimaan_barang.*, purchase_orders.no_po, purchase_orders.gudang_id, gudang.nama AS gudang_nama, supplier.nama AS supplier_nama')
-						  ->from('penerimaan_barang')
-						  ->join('purchase_orders', 'purchase_orders.id = penerimaan_barang.po_id')
-						  ->join('gudang', 'gudang.id = purchase_orders.gudang_id')
-						  ->join('supplier', 'supplier.id = purchase_orders.supplier_id')
-						  ->where('penerimaan_barang.id', $id)
-						  ->get()
-						  ->row();
+		$this->db->select('penerimaan_barang.*, purchase_orders.no_po, purchase_orders.gudang_id, gudang.nama AS gudang_nama, supplier.nama AS supplier_nama')
+				  ->from('penerimaan_barang')
+				  ->join('purchase_orders', 'purchase_orders.id = penerimaan_barang.po_id')
+				  ->join('gudang', 'gudang.id = purchase_orders.gudang_id')
+				  ->join('supplier', 'supplier.id = purchase_orders.supplier_id')
+				  ->where('penerimaan_barang.id', $id);
+		$this->scope('penerimaan_barang');
+
+		return $this->db->get()->row();
 	}
 
 	public function get_items($penerimaan_id)
@@ -70,9 +71,29 @@ class Penerimaan_model extends MY_Model {
 	 */
 	public function proses($po, $items, $tanggal, $catatan, $created_by)
 	{
-		$items = array_filter($items, function ($item) {
-			return (int) $item['qty_diterima'] > 0;
+		// Hanya item yang benar-benar milik PO ini (cegah po_item_id dari
+		// PO / perusahaan lain disisipkan lewat form), dan qty tidak boleh
+		// melebihi sisa pesanan menurut database.
+		$po_items = array();
+		foreach ($this->db->where('po_id', $po->id)->get('purchase_order_items')->result() as $row)
+		{
+			$po_items[$row->id] = $row;
+		}
+
+		$items = array_filter($items, function ($item) use ($po_items) {
+			$qty = (int) $item['qty_diterima'];
+			if ($qty <= 0 || !isset($po_items[$item['po_item_id']]))
+			{
+				return false;
+			}
+			$po_item = $po_items[$item['po_item_id']];
+			return $qty <= ($po_item->qty_order - $po_item->qty_diterima);
 		});
+
+		foreach ($items as $i => $item)
+		{
+			$items[$i]['produk_id'] = $po_items[$item['po_item_id']]->produk_id;
+		}
 
 		if (empty($items))
 		{
@@ -81,8 +102,11 @@ class Penerimaan_model extends MY_Model {
 
 		$this->db->trans_start();
 
-		$no_penerimaan = $this->generate_no_penerimaan();
+		$this->load->model('Stok_model');
+
+		$no_penerimaan = $this->generate_no_penerimaan($tanggal);
 		$this->db->insert($this->table, array(
+			'company_id'    => active_company_id(),
 			'no_penerimaan' => $no_penerimaan,
 			'po_id'         => $po->id,
 			'tanggal'       => $tanggal,
@@ -110,18 +134,9 @@ class Penerimaan_model extends MY_Model {
 					  ->where('id', $item['po_item_id'])
 					  ->update('purchase_order_items');
 
-			$saldo_baru = $this->_tambah_stok($po->gudang_id, $item['produk_id'], $qty);
-
-			$this->db->insert('kartu_stok', array(
-				'gudang_id'   => $po->gudang_id,
-				'produk_id'   => $item['produk_id'],
-				'tanggal'     => $tanggal,
-				'tipe'        => 'masuk',
-				'qty'         => $qty,
-				'saldo_akhir' => $saldo_baru,
-				'referensi'   => $no_penerimaan,
-				'keterangan'  => 'Penerimaan barang PO',
-			));
+			$saldo_baru = $this->Stok_model->geser($po->gudang_id, $item['produk_id'], $qty);
+			$this->Stok_model->catat_kartu($po->gudang_id, $item['produk_id'], $tanggal, 'masuk', $qty,
+				$saldo_baru, $no_penerimaan, 'Penerimaan barang PO');
 
 			$total_hutang += $qty * $harga;
 		}
@@ -129,7 +144,8 @@ class Penerimaan_model extends MY_Model {
 		$this->_update_status_po($po->id);
 
 		$this->db->insert('hutang_supplier', array(
-			'no_hutang'    => 'HT' . date('Y') . str_pad($penerimaan_id, 4, '0', STR_PAD_LEFT),
+			'company_id'   => active_company_id(),
+			'no_hutang'    => $this->generate_doc_no('no_hutang', 'HT', $tanggal, null, 'hutang_supplier'),
 			'supplier_id'  => $po->supplier_id,
 			'penerimaan_id'=> $penerimaan_id,
 			'tanggal'      => $tanggal,
@@ -141,31 +157,6 @@ class Penerimaan_model extends MY_Model {
 		return $this->db->trans_status() ? $penerimaan_id : false;
 	}
 
-	private function _tambah_stok($gudang_id, $produk_id, $qty)
-	{
-		$existing = $this->db->where('gudang_id', $gudang_id)->where('produk_id', $produk_id)->get('stok')->row();
-
-		if ($existing)
-		{
-			$saldo_baru = $existing->qty + $qty;
-			$this->db->where('id', $existing->id)->update('stok', array(
-				'qty'        => $saldo_baru,
-				'updated_at' => date('Y-m-d H:i:s'),
-			));
-		}
-		else
-		{
-			$saldo_baru = $qty;
-			$this->db->insert('stok', array(
-				'gudang_id'  => $gudang_id,
-				'produk_id'  => $produk_id,
-				'qty'        => $saldo_baru,
-				'updated_at' => date('Y-m-d H:i:s'),
-			));
-		}
-
-		return $saldo_baru;
-	}
 
 	private function _update_status_po($po_id)
 	{

@@ -119,7 +119,99 @@ Hak akses baru: `laporan_penjualan`, `laporan_pembelian`, `laporan_stok`, `lapor
 
 **Dashboard analitik** (`Dashboard::index()`) menambahkan grafik tren 6 bulan terakhir (penjualan, pembelian, kas masuk/keluar) dari `Laporan_model::tren_bulanan()`, ditampilkan hanya bila user punya akses lihat ke minimal salah satu dari `laporan_penjualan`/`laporan_pembelian`/`kas`.
 
+## Multi Perusahaan
+
+Sumber kebenaran: [`database/07_multi_company.sql`](../database/07_multi_company.sql). Aplikasi dipakai bersama oleh beberapa badan usaha (CV MBI, PT ANS, PT LIA, PAL JAYA) dalam **satu database**.
+
+**Prinsip pemisahan data**
+
+| Jenis data | Kepemilikan | Contoh tabel |
+|------------|-------------|--------------|
+| Master | **Dipakai bersama** semua perusahaan (tanpa `company_id`) | `produk`, `gudang`, `pelanggan`, `supplier`, `armada`, `roles` |
+| Transaksi, stok, kas | **Milik satu perusahaan** (kolom `company_id` wajib) | `purchase_orders`, `penerimaan_barang`, `hutang_supplier`, `sales_orders`, `piutang_pelanggan`, `retur_penjualan`, `mutasi_stok`, `stok_opname`, `stok`, `kartu_stok`, `kas` |
+| Log | Per perusahaan (boleh `NULL` untuk login sebelum memilih PT) | `activity_logs` |
+
+Tabel detail (`*_items`, `pembayaran_*`) tidak diberi `company_id` — kepemilikannya mengikuti header-nya, dan header selalu diambil lewat query yang sudah di-scope.
+
+**`companies`** — master perusahaan. `kode` (maks. 5 karakter, unik) dipakai sebagai awalan nomor dokumen; `nama` = nama singkat di aplikasi; `nama_lengkap`, `alamat`, `telepon`, `npwp` dipakai di kop invoice/surat jalan dan laporan. Perusahaan tidak bisa dihapus (menjadi pemilik data transaksi), cukup dinonaktifkan.
+
+**`user_companies`** — akses user ke perusahaan beserta **role per perusahaan** (`user_id`, `company_id`, `role_id`, unik per pasangan user+PT). Satu staf bisa menjadi Kasir di CV MBI sekaligus Gudang di PT ANS.
+
+**`users.is_super_admin`** — super admin otomatis bisa masuk ke semua perusahaan aktif memakai role di `users.role_id`, mengelola Master Perusahaan, dan melihat laporan/dashboard konsolidasi. Untuk user biasa, `users.role_id` hanya berisi role di perusahaan pertamanya (informasi, tidak dipakai untuk hak akses).
+
+**Stok per perusahaan** — karena gudang dipakai bersama, saldo dicatat per `(company_id, gudang_id, produk_id)` (unique key). Satu gudang fisik bisa berisi stok milik beberapa perusahaan dengan saldo terpisah. Semua perubahan saldo stok lewat `Stok_model::geser()` / `set_qty()` / `catat_kartu()` agar `company_id` selalu benar.
+
+**Unique key per perusahaan** — semua nomor dokumen kini unik per `(company_id, no_...)`, bukan global.
+
+**Penomoran dokumen** — `KODE/JENIS/YYMM/urut`, urut ulang tiap bulan per perusahaan per jenis (`MY_Model::generate_doc_no()`):
+
+| Dokumen | Jenis | Contoh |
+|---------|-------|--------|
+| Purchase Order | `PO` | `MBI/PO/2612/0001` |
+| Penerimaan Barang | `GR` | `MBI/GR/2612/0001` |
+| Hutang Supplier | `HT` | `MBI/HT/2612/0001` |
+| Order Penjualan | `SO` | `ANS/SO/2612/0001` |
+| Piutang Pelanggan | `PIU` | `ANS/PIU/2612/0001` |
+| Retur Penjualan | `RET` | `ANS/RET/2612/0001` |
+| Mutasi Stok | `MT` | `LIA/MT/2612/0001` |
+| Stok Opname | `OP` | `LIA/OP/2612/0001` |
+| Kas | `KAS` | `PAL/KAS/2612/0001` |
+| Transfer Antar PT | `TRF` | `MBI/TRF/2612/0001` (prefix PT pengirim) |
+| Tagihan Antar PT | `TAG` | `MBI/TAG/2612/0001` (prefix PT pengirim) |
+
+Dokumen yang terbit sebelum migrasi tetap memakai format lama (mis. `SO20260001`) dan menjadi milik CV MBI.
+
+**Cara scoping di kode**
+
+- Session menyimpan `company_id` aktif; `active_company_id()` (helper) membacanya. `Auth_Controller` memaksa user memilih perusahaan dulu (`login/pilih-perusahaan`), dan `Login::masuk($id)` memvalidasi akses lalu memuat ulang role & permission untuk perusahaan tujuan.
+- Model transaksi men-set `protected $company_scoped = true;` — semua CRUD generik di `MY_Model` (`get`, `get_all`, `update`, `delete`, `count_all`, `code_exists`) otomatis menambah `WHERE company_id = <aktif>`, dan `insert` otomatis mengisi `company_id`. `update` membuang `company_id` dari data agar dokumen tidak bisa dipindah perusahaan.
+- **Query custom wajib memanggil `$this->scope('nama_tabel')`** sendiri. Akses ke dokumen perusahaan lain lewat URL menghasilkan 404 karena query tidak menemukannya.
+- Form penerimaan barang & retur memvalidasi ulang `po_item_id` / `so_item_id` di server (harus milik dokumen yang sedang diproses), sehingga item dari dokumen/perusahaan lain tidak bisa disisipkan.
+
+**Menambah tabel transaksi baru**: beri kolom `company_id INT UNSIGNED NOT NULL` + FK ke `companies`, set `$company_scoped = true` di model, dan pastikan setiap query custom memanggil `scope()`.
+
+## Transfer & Tagihan Antar PT
+
+Sumber kebenaran: [`database/08_transfer_antar_pt.sql`](../database/08_transfer_antar_pt.sql).
+
+| Tabel | Keterangan |
+|-------|------------|
+| `transfer_antar_pt` | Header transfer: `company_asal_id` + `gudang_asal_id` → `company_tujuan_id` + `gudang_tujuan_id` (gudang boleh sama), `jatuh_tempo_hari`, `status` (`draft`/`selesai`/`batal`). Dimiliki PT asal. |
+| `transfer_antar_pt_items` | Produk, qty, dan `harga` transfer per satuan (default harga beli produk, bisa diubah). |
+| `tagihan_antar_pt` | Satu tagihan per transfer. Dibaca sebagai **piutang** oleh `company_asal_id` dan **hutang** oleh `company_tujuan_id`. |
+| `pembayaran_tagihan_antar_pt` | Riwayat pelunasan (boleh dicicil). |
+
+Alur (`TransferAntarPt_model::proses()`, satu transaksi database):
+1. Validasi stok PT asal di gudang asal cukup.
+2. Stok PT asal **keluar** dan stok PT tujuan **masuk**; `kartu_stok` dicatat di kedua perusahaan dengan referensi `no_transfer` yang sama.
+3. Terbit `tagihan_antar_pt` sebesar Σ qty × harga, jatuh tempo = tanggal + `jatuh_tempo_hari`.
+4. Status transfer → `selesai` (tidak bisa dibatalkan setelah diproses).
+
+Pelunasan (`TagihanAntarPt_model::bayar()`) boleh dicatat dari sisi PT mana pun yang terlibat dan otomatis menulis **kas keluar** di PT tujuan (kategori `pembayaran_hutang_antar_pt`) serta **kas masuk** di PT asal (kategori `penerimaan_piutang_antar_pt`).
+
+Visibilitas: PT asal melihat & mengelola transfernya sejak draft; PT tujuan hanya melihat transfer yang sudah diproses (tidak bisa mengubah). Perusahaan lain tidak melihat sama sekali.
+
+Hak akses baru: `transfer_antar_pt` (Owner/Admin penuh, Gudang lihat+tambah+ubah) dan `tagihan_antar_pt` (Owner/Admin/Kasir lihat + catat pelunasan).
+
+## Laporan Konsolidasi
+
+`Laporan_model` menerima daftar perusahaan lewat `set_companies($ids)`; tanpa itu laporan memakai perusahaan aktif. Controller `Laporan` membaca parameter `?pt=`:
+
+| `pt` | Cakupan | Siapa |
+|------|---------|-------|
+| (kosong) | Perusahaan aktif | Semua user |
+| `{id}` | Satu perusahaan tertentu | Super admin |
+| `all` | Semua perusahaan aktif (konsolidasi) | Super admin |
+
+User biasa selalu dikunci ke perusahaan aktif meskipun mengirim `?pt=all`.
+
+**Laba rugi & transfer antar PT** — bagi PT pengirim, transfer dihitung sebagai *Penjualan Antar PT* (pendapatan = harga transfer, HPP = qty × harga beli produk). Pada konsolidasi, transfer yang asal **dan** tujuannya sama-sama tercakup **dieliminasi** (`_transfer_keluar()` hanya menghitung transfer ke PT di luar cakupan), sehingga laba grup tidak menggelembung oleh penjualan internal. `laba_rugi_per_company()` menyajikan kolom tiap PT + kolom konsolidasi.
+
+Dashboard super admin menampilkan `ringkasan_perusahaan()`: omzet bulan berjalan, saldo kas, piutang/hutang dagang, piutang/hutang antar PT, dan nilai stok (qty × harga beli) per perusahaan.
+
+Export Excel/PDF mencantumkan nama perusahaan (atau "Konsolidasi …") di subjudul, plus kolom `PT` pada laporan detail bila konsolidasi.
+
 ## Kredensial Default
 
 - Database: `db_semen_app`
-- User awal: `admin` / `admin123` (role **Owner**, akses penuh) — wajib diganti setelah login pertama.
+- User awal: `admin` / `admin123` (role **Owner**, **Super Admin** — akses semua perusahaan) — wajib diganti setelah login pertama.

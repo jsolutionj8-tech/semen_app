@@ -1,27 +1,45 @@
 <?php
 defined('BASEPATH') OR exit('No direct script access allowed');
 
+/**
+ * Buku kas per perusahaan. Saldo berjalan (saldo_akhir) dihitung
+ * terpisah untuk tiap perusahaan.
+ */
 class Kas_model extends MY_Model {
 
-	protected $table    = 'kas';
-	protected $order_by  = 'id';
-	protected $order_dir = 'DESC';
+	protected $table          = 'kas';
+	protected $order_by       = 'id';
+	protected $order_dir      = 'DESC';
+	protected $company_scoped = true;
 
-	public function generate_no_kas()
+	public function generate_no_kas($tanggal = null, $company_id = null)
 	{
-		$last = $this->db->select('id')->order_by('id', 'DESC')->limit(1)->get($this->table)->row();
-		$next = $last ? ((int) $last->id + 1) : 1;
-		return 'KAS' . date('Y') . str_pad($next, 4, '0', STR_PAD_LEFT);
+		return $this->generate_doc_no('no_kas', 'KAS', $tanggal, $company_id);
 	}
 
-	public function saldo_saat_ini()
+	public function saldo_saat_ini($company_id = null)
 	{
-		$last = $this->db->select('saldo_akhir')->order_by('id', 'DESC')->limit(1)->get($this->table)->row();
+		$last = $this->db->select('saldo_akhir')
+						  ->where('company_id', $company_id ?: active_company_id())
+						  ->order_by('id', 'DESC')
+						  ->limit(1)
+						  ->get($this->table)
+						  ->row();
 		return $last ? (float) $last->saldo_akhir : 0;
+	}
+
+	/** ID transaksi kas paling akhir di perusahaan aktif. */
+	public function id_terakhir()
+	{
+		$this->scope();
+		$last = $this->db->select('id')->order_by('id', 'DESC')->limit(1)->get($this->table)->row();
+		return $last ? (int) $last->id : 0;
 	}
 
 	public function get_all_filtered($search = null, $tipe = null, $dari = null, $sampai = null)
 	{
+		$this->scope();
+
 		if ($search)
 		{
 			$this->db->group_start()
@@ -48,6 +66,7 @@ class Kas_model extends MY_Model {
 
 	public function total_masuk_keluar($dari = null, $sampai = null)
 	{
+		$this->scope();
 		$this->db->select('tipe, SUM(jumlah) AS total', FALSE)->group_by('tipe');
 		if ($dari) $this->db->where('tanggal >=', $dari);
 		if ($sampai) $this->db->where('tanggal <=', $sampai);
@@ -66,14 +85,19 @@ class Kas_model extends MY_Model {
 	 * untuk input manual maupun dipanggil dari model lain (penjualan
 	 * tunai, pembayaran piutang/hutang) agar seluruh pergerakan uang
 	 * tercatat di satu buku kas yang sama.
+	 *
+	 * $company_id default = perusahaan aktif; diisi eksplisit bila
+	 * mencatat kas di perusahaan lain (mis. pelunasan antar perusahaan).
 	 */
-	public function catat($tipe, $kategori, $jumlah, $tanggal, $keterangan = null, $referensi = null, $created_by = null)
+	public function catat($tipe, $kategori, $jumlah, $tanggal, $keterangan = null, $referensi = null, $created_by = null, $company_id = null)
 	{
-		$saldo_sebelum = $this->saldo_saat_ini();
-		$saldo_baru = $tipe === 'masuk' ? $saldo_sebelum + $jumlah : $saldo_sebelum - $jumlah;
+		$company_id    = $company_id ?: active_company_id();
+		$saldo_sebelum = $this->saldo_saat_ini($company_id);
+		$saldo_baru    = $tipe === 'masuk' ? $saldo_sebelum + $jumlah : $saldo_sebelum - $jumlah;
 
 		$this->db->insert($this->table, array(
-			'no_kas'      => $this->generate_no_kas(),
+			'company_id'  => $company_id,
+			'no_kas'      => $this->generate_no_kas($tanggal, $company_id),
 			'tanggal'     => $tanggal,
 			'tipe'        => $tipe,
 			'kategori'    => $kategori,

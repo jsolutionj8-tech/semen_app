@@ -27,8 +27,12 @@
 <body>
 	<div class="doc-head">
 		<div>
-			<div class="brand">Semen App</div>
-			<div style="font-size:.8rem;color:#6d7f92;">Sistem Informasi Manajemen Distribusi Semen</div>
+			<div class="brand"><?= html_escape($company->nama_lengkap ?: $company->nama) ?></div>
+			<div style="font-size:.8rem;color:#6d7f92;">
+				<?= nl2br(html_escape($company->alamat)) ?>
+				<?php if ($company->telepon): ?><br>Telp. <?= html_escape($company->telepon) ?><?php endif; ?>
+				<?php if ($company->npwp): ?><br>NPWP <?= html_escape($company->npwp) ?><?php endif; ?>
+			</div>
 		</div>
 		<div class="doc-meta">
 			<h1>SURAT JALAN</h1>

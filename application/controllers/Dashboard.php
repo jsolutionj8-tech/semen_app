@@ -40,6 +40,16 @@ class Dashboard extends Auth_Controller {
 		$can_tren = $this->auth->can('laporan_penjualan', 'view') || $this->auth->can('laporan_pembelian', 'view') || $this->auth->can('kas', 'view');
 		$data['tren'] = $can_tren ? $this->Laporan_model->tren_bulanan(6) : null;
 
+		// Ringkasan semua perusahaan (khusus super admin)
+		$data['ringkasan_pt'] = null;
+		if (is_super_admin())
+		{
+			$this->load->model('Company_model');
+			$this->Laporan_model->set_companies(array_map(function ($c) { return (int) $c->id; }, $this->Company_model->get_active()));
+			$data['ringkasan_pt'] = $this->Laporan_model->ringkasan_perusahaan();
+			$this->Laporan_model->set_companies(null);
+		}
+
 		$this->render('dashboard/index', $data);
 	}
 }

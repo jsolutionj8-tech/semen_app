@@ -9,6 +9,8 @@
 	</div>
 </div>
 
+<?php $this->load->view('laporan/_scope_info'); ?>
+
 <div class="card mb-4">
 	<div class="card-body">
 		<form method="get" class="row g-2">
@@ -34,6 +36,7 @@
 					<?php endforeach; ?>
 				</select>
 			</div>
+<?php $this->load->view('laporan/_filter_pt'); ?>
 			<div class="col-auto">
 				<button type="submit" class="btn btn-outline-secondary"><i class="bi bi-search"></i> Filter</button>
 			</div>
@@ -70,6 +73,8 @@
 		</div>
 	</div>
 </div>
+
+<?php $this->load->view('laporan/_per_company', array('nilai_label' => 'Nilai Pembelian')); ?>
 
 <div class="card mb-4">
 	<div class="card-body">
@@ -135,15 +140,16 @@
 			<table class="table table-hover align-middle mb-0">
 				<thead>
 					<tr>
-						<th>No. Penerimaan</th><th>Tanggal</th><th>No. PO</th><th>Supplier</th><th>Produk</th>
+<?php if ($is_konsolidasi): ?><th>PT</th><?php endif; ?><th>No. Penerimaan</th><th>Tanggal</th><th>No. PO</th><th>Supplier</th><th>Produk</th>
 						<th class="text-end">Qty</th><th class="text-end">Harga Beli</th><th class="text-end">Subtotal</th>
 					</tr>
 				</thead>
 				<tbody>
 				<?php if (empty($detail)): ?>
-					<tr><td colspan="8" class="text-center text-muted py-4">Tidak ada penerimaan barang pada periode ini.</td></tr>
+					<tr><td colspan="<?= 8 + (int) $is_konsolidasi ?>" class="text-center text-muted py-4">Tidak ada penerimaan barang pada periode ini.</td></tr>
 				<?php else: foreach ($detail as $row): ?>
 					<tr>
+						<?php if ($is_konsolidasi): ?><td><span class="badge bg-secondary-subtle text-secondary"><?= html_escape($row->company_kode) ?></span></td><?php endif; ?>
 						<td><?= html_escape($row->no_penerimaan) ?></td>
 						<td><?= format_tanggal($row->tanggal) ?></td>
 						<td><?= html_escape($row->no_po) ?></td>

@@ -6,12 +6,11 @@ class MutasiStok_model extends MY_Model {
 	protected $table    = 'mutasi_stok';
 	protected $order_by  = 'id';
 	protected $order_dir = 'DESC';
+	protected $company_scoped = true;
 
-	public function generate_no_mutasi()
+	public function generate_no_mutasi($tanggal = null)
 	{
-		$last = $this->db->select('id')->order_by('id', 'DESC')->limit(1)->get($this->table)->row();
-		$next = $last ? ((int) $last->id + 1) : 1;
-		return 'MT' . date('Y') . str_pad($next, 4, '0', STR_PAD_LEFT);
+		return $this->generate_doc_no('no_mutasi', 'MT', $tanggal);
 	}
 
 	public function get_all_with_relations($search = null, $status = null)
@@ -20,6 +19,7 @@ class MutasiStok_model extends MY_Model {
 				  ->from('mutasi_stok')
 				  ->join('gudang ga', 'ga.id = mutasi_stok.gudang_asal_id')
 				  ->join('gudang gt', 'gt.id = mutasi_stok.gudang_tujuan_id');
+		$this->scope('mutasi_stok');
 
 		if ($search)
 		{
@@ -35,13 +35,14 @@ class MutasiStok_model extends MY_Model {
 
 	public function get_with_relations($id)
 	{
-		return $this->db->select('mutasi_stok.*, ga.nama AS gudang_asal_nama, gt.nama AS gudang_tujuan_nama')
-						  ->from('mutasi_stok')
-						  ->join('gudang ga', 'ga.id = mutasi_stok.gudang_asal_id')
-						  ->join('gudang gt', 'gt.id = mutasi_stok.gudang_tujuan_id')
-						  ->where('mutasi_stok.id', $id)
-						  ->get()
-						  ->row();
+		$this->db->select('mutasi_stok.*, ga.nama AS gudang_asal_nama, gt.nama AS gudang_tujuan_nama')
+				  ->from('mutasi_stok')
+				  ->join('gudang ga', 'ga.id = mutasi_stok.gudang_asal_id')
+				  ->join('gudang gt', 'gt.id = mutasi_stok.gudang_tujuan_id')
+				  ->where('mutasi_stok.id', $id);
+		$this->scope('mutasi_stok');
+
+		return $this->db->get()->row();
 	}
 
 	public function get_items($mutasi_id)
@@ -58,7 +59,8 @@ class MutasiStok_model extends MY_Model {
 	{
 		$this->db->trans_start();
 
-		$header['no_mutasi'] = $this->generate_no_mutasi();
+		$header['company_id'] = active_company_id();
+		$header['no_mutasi']  = $this->generate_no_mutasi(isset($header['tanggal']) ? $header['tanggal'] : null);
 		$this->db->insert($this->table, $header);
 		$mutasi_id = $this->db->insert_id();
 
@@ -99,13 +101,13 @@ class MutasiStok_model extends MY_Model {
 	 */
 	public function cek_kecukupan_stok($mutasi_id, $gudang_asal_id)
 	{
+		$this->load->model('Stok_model');
 		$items = $this->get_items($mutasi_id);
 		$kurang = array();
 
 		foreach ($items as $item)
 		{
-			$stok = $this->db->where('gudang_id', $gudang_asal_id)->where('produk_id', $item->produk_id)->get('stok')->row();
-			$tersedia = $stok ? (int) $stok->qty : 0;
+			$tersedia = $this->Stok_model->qty($gudang_asal_id, $item->produk_id);
 
 			if ($tersedia < $item->qty)
 			{
@@ -126,35 +128,20 @@ class MutasiStok_model extends MY_Model {
 	 */
 	public function proses($mutasi)
 	{
+		$this->load->model('Stok_model');
 		$items = $this->get_items($mutasi->id);
 
 		$this->db->trans_start();
 
 		foreach ($items as $item)
 		{
-			$saldo_asal = $this->_geser_stok($mutasi->gudang_asal_id, $item->produk_id, -$item->qty);
-			$this->db->insert('kartu_stok', array(
-				'gudang_id'   => $mutasi->gudang_asal_id,
-				'produk_id'   => $item->produk_id,
-				'tanggal'     => $mutasi->tanggal,
-				'tipe'        => 'keluar',
-				'qty'         => $item->qty,
-				'saldo_akhir' => $saldo_asal,
-				'referensi'   => $mutasi->no_mutasi,
-				'keterangan'  => 'Mutasi ke ' . $mutasi->gudang_tujuan_nama,
-			));
+			$saldo_asal = $this->Stok_model->geser($mutasi->gudang_asal_id, $item->produk_id, -$item->qty);
+			$this->Stok_model->catat_kartu($mutasi->gudang_asal_id, $item->produk_id, $mutasi->tanggal, 'keluar', $item->qty,
+				$saldo_asal, $mutasi->no_mutasi, 'Mutasi ke ' . $mutasi->gudang_tujuan_nama);
 
-			$saldo_tujuan = $this->_geser_stok($mutasi->gudang_tujuan_id, $item->produk_id, $item->qty);
-			$this->db->insert('kartu_stok', array(
-				'gudang_id'   => $mutasi->gudang_tujuan_id,
-				'produk_id'   => $item->produk_id,
-				'tanggal'     => $mutasi->tanggal,
-				'tipe'        => 'masuk',
-				'qty'         => $item->qty,
-				'saldo_akhir' => $saldo_tujuan,
-				'referensi'   => $mutasi->no_mutasi,
-				'keterangan'  => 'Mutasi dari ' . $mutasi->gudang_asal_nama,
-			));
+			$saldo_tujuan = $this->Stok_model->geser($mutasi->gudang_tujuan_id, $item->produk_id, $item->qty);
+			$this->Stok_model->catat_kartu($mutasi->gudang_tujuan_id, $item->produk_id, $mutasi->tanggal, 'masuk', $item->qty,
+				$saldo_tujuan, $mutasi->no_mutasi, 'Mutasi dari ' . $mutasi->gudang_asal_nama);
 		}
 
 		$this->db->where('id', $mutasi->id)->update($this->table, array(
@@ -166,28 +153,4 @@ class MutasiStok_model extends MY_Model {
 		return $this->db->trans_status();
 	}
 
-	private function _geser_stok($gudang_id, $produk_id, $delta)
-	{
-		$existing = $this->db->where('gudang_id', $gudang_id)->where('produk_id', $produk_id)->get('stok')->row();
-		$saldo_baru = ($existing ? $existing->qty : 0) + $delta;
-
-		if ($existing)
-		{
-			$this->db->where('id', $existing->id)->update('stok', array(
-				'qty'        => $saldo_baru,
-				'updated_at' => date('Y-m-d H:i:s'),
-			));
-		}
-		else
-		{
-			$this->db->insert('stok', array(
-				'gudang_id'  => $gudang_id,
-				'produk_id'  => $produk_id,
-				'qty'        => $saldo_baru,
-				'updated_at' => date('Y-m-d H:i:s'),
-			));
-		}
-
-		return $saldo_baru;
-	}
 }

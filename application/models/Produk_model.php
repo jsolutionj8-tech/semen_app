@@ -8,12 +8,10 @@ class Produk_model extends MY_Model {
 
 	public function generate_kode()
 	{
-		$last = $this->db->select('kode')->order_by('id', 'DESC')->limit(1)->get($this->table)->row();
-		$next = 1;
-		if ($last && preg_match('/(\d+)$/', $last->kode, $m))
-		{
-			$next = (int) $m[1] + 1;
-		}
-		return 'PRD' . str_pad($next, 4, '0', STR_PAD_LEFT);
+		// Format kode: MB-0001, nomor lanjut dari kode MB- terbesar
+		$row = $this->db->query(
+			"SELECT MAX(CAST(SUBSTRING(kode, 4) AS UNSIGNED)) AS nomor FROM {$this->table} WHERE kode REGEXP '^MB-[0-9]+$'"
+		)->row();
+		return 'MB-' . str_pad((int) $row->nomor + 1, 4, '0', STR_PAD_LEFT);
 	}
 }

@@ -46,6 +46,7 @@ class Armada extends Auth_Controller {
 		}
 
 		$data['armada'] = null;
+		$data['kode']   = $this->Armada_model->generate_kode();
 		$this->render('armada/form', $data);
 	}
 
@@ -78,6 +79,7 @@ class Armada extends Auth_Controller {
 		}
 
 		$data['armada'] = $armada;
+		$data['kode']   = $armada->kode;
 		$this->render('armada/form', $data);
 	}
 

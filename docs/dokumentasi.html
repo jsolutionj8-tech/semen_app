@@ -463,9 +463,10 @@
 		<a href="#penjualan"><b>7</b>Alur Kerja Penjualan</a>
 		<a href="#persediaan"><b>8</b>Alur Kerja Persediaan</a>
 		<a href="#keuangan"><b>9</b>Alur Kerja Keuangan</a>
-		<a href="#instalasi"><b>10</b>Instalasi</a>
-		<a href="#panduan"><b>11</b>Panduan Penggunaan</a>
-		<a href="#keamanan"><b>12</b>Keamanan &amp; Rencana Lanjutan</a>
+		<a href="#multipt"><b>10</b>Multi Perusahaan</a>
+		<a href="#instalasi"><b>11</b>Instalasi</a>
+		<a href="#panduan"><b>12</b>Panduan Penggunaan</a>
+		<a href="#keamanan"><b>13</b>Keamanan &amp; Rencana Lanjutan</a>
 	</nav>
 
 	<main>
@@ -1041,24 +1042,105 @@
 		<p class="tight" style="font-size:.86rem;">Penomoran: <code>KAS</code> + tahun + urut, contoh <code>KAS20260001</code> &mdash; satu urutan untuk baris masuk maupun keluar, karena keduanya berbagi rantai <code>saldo_akhir</code> yang sama.</p>
 	</section>
 
+	<section id="multipt">
+		<span class="eyebrow">10 &mdash; Satu Aplikasi, Empat Perusahaan</span>
+		<h2>Multi Perusahaan</h2>
+		<p class="tight">Aplikasi dipakai bersama oleh <strong>CV MBI</strong> (CV Multibric Indonesia), <strong>PT ANS</strong>, <strong>PT LIA</strong>, dan <strong>PAL JAYA</strong> dalam satu database. Master data dipakai bersama; transaksi, stok, dan kas tercatat per perusahaan dan tidak bisa saling dilihat.</p>
+
+		<h3>Pemisahan Data</h3>
+		<div class="table-wrap">
+			<table>
+				<thead><tr><th>Jenis</th><th>Kepemilikan</th><th>Tabel</th></tr></thead>
+				<tbody>
+					<tr><td class="ink">Master</td><td>Bersama, tanpa <code>company_id</code></td><td><code>produk</code>, <code>gudang</code>, <code>pelanggan</code>, <code>supplier</code>, <code>armada</code>, <code>roles</code></td></tr>
+					<tr><td class="ink">Transaksi &amp; kas</td><td>Per perusahaan, <code>company_id</code> wajib</td><td><code>purchase_orders</code>, <code>penerimaan_barang</code>, <code>hutang_supplier</code>, <code>sales_orders</code>, <code>piutang_pelanggan</code>, <code>retur_penjualan</code>, <code>mutasi_stok</code>, <code>stok_opname</code>, <code>kas</code></td></tr>
+					<tr><td class="ink">Stok</td><td>Per perusahaan + gudang + produk</td><td><code>stok</code>, <code>kartu_stok</code> &mdash; satu gudang fisik bisa menyimpan stok beberapa PT dengan saldo terpisah</td></tr>
+					<tr><td class="ink">Akses user</td><td>Role per perusahaan</td><td><code>companies</code>, <code>user_companies</code>, <code>users.is_super_admin</code></td></tr>
+				</tbody>
+			</table>
+		</div>
+
+		<h3>Login, Perusahaan Aktif &amp; Hak Akses</h3>
+		<ul class="plain">
+			<li>Setelah login, user dengan akses &gt; 1 perusahaan memilih perusahaan; perusahaan aktif tampil dan bisa diganti dari topbar. Role &amp; permission dimuat ulang sesuai perusahaan tujuan.</li>
+			<li><code>MY_Model</code> dengan <code>$company_scoped = true</code> otomatis menambah <code>WHERE company_id = &lt;aktif&gt;</code> ke CRUD generik dan mengisi <code>company_id</code> saat insert. Query custom memanggil <code>$this-&gt;scope()</code>. Dokumen perusahaan lain yang dibuka lewat URL menghasilkan 404.</li>
+			<li><strong>Super Admin</strong> mengakses semua perusahaan, mengelola Master Perusahaan, dan melihat laporan/dashboard konsolidasi. Admin perusahaan hanya mengelola user &amp; akses di perusahaannya sendiri.</li>
+			<li>Nomor dokumen: <code>KODE/JENIS/YYMM/urut</code>, contoh <code>MBI/SO/2612/0001</code> &mdash; urut ulang tiap bulan per perusahaan per jenis.</li>
+		</ul>
+
+		<h3>Transfer Stok Antar PT</h3>
+		<figure class="diagram">
+			<svg viewBox="0 0 900 300" role="img" aria-label="Transfer antar PT memindahkan stok dari PT asal ke PT tujuan, menerbitkan satu tagihan yang menjadi piutang PT asal dan hutang PT tujuan; pelunasan mencatat kas keluar di PT tujuan dan kas masuk di PT asal">
+				<defs>
+					<marker id="arrow-multipt" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+						<path d="M0,0 L10,5 L0,10 z" fill="currentColor"/>
+					</marker>
+				</defs>
+
+				<rect x="15" y="25" width="230" height="60" rx="8" fill="none" stroke="currentColor" stroke-width="1.3"/>
+				<text x="130" y="50" text-anchor="middle" class="node-label">PT Asal (mis. CV MBI)</text>
+				<text x="130" y="67" text-anchor="middle" class="node-sub">stok keluar &middot; kartu_stok</text>
+
+				<rect x="335" y="25" width="230" height="60" rx="8" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="1.4"/>
+				<text x="450" y="50" text-anchor="middle" class="node-label" fill="var(--accent-ink)">Transfer Antar PT</text>
+				<text x="450" y="67" text-anchor="middle" class="node-sub">TransferAntarPt_model::proses()</text>
+
+				<rect x="655" y="25" width="230" height="60" rx="8" fill="none" stroke="currentColor" stroke-width="1.3"/>
+				<text x="770" y="50" text-anchor="middle" class="node-label">PT Tujuan (mis. PT ANS)</text>
+				<text x="770" y="67" text-anchor="middle" class="node-sub">stok masuk &middot; kartu_stok</text>
+
+				<line x1="335" y1="55" x2="249" y2="55" stroke="currentColor" stroke-width="1.2" marker-end="url(#arrow-multipt)"/>
+				<line x1="565" y1="55" x2="651" y2="55" stroke="currentColor" stroke-width="1.2" marker-end="url(#arrow-multipt)"/>
+				<text x="292" y="45" text-anchor="middle" class="arrow-label">&minus;qty</text>
+				<text x="608" y="45" text-anchor="middle" class="arrow-label">+qty</text>
+
+				<rect x="335" y="150" width="230" height="55" rx="8" fill="none" stroke="currentColor" stroke-width="1.3"/>
+				<text x="450" y="174" text-anchor="middle" class="node-label">tagihan_antar_pt</text>
+				<text x="450" y="190" text-anchor="middle" class="node-sub">1 baris, 2 sudut pandang</text>
+				<line x1="450" y1="85" x2="450" y2="146" stroke="currentColor" stroke-width="1.1" marker-end="url(#arrow-multipt)"/>
+				<text x="500" y="122" text-anchor="middle" class="arrow-label">terbit otomatis</text>
+
+				<rect x="15" y="150" width="230" height="55" rx="8" fill="none" stroke="currentColor" stroke-width="1.1" stroke-dasharray="3 3"/>
+				<text x="130" y="182" text-anchor="middle" class="node-label">Piutang PT Asal</text>
+				<rect x="655" y="150" width="230" height="55" rx="8" fill="none" stroke="currentColor" stroke-width="1.1" stroke-dasharray="3 3"/>
+				<text x="770" y="182" text-anchor="middle" class="node-label">Hutang PT Tujuan</text>
+				<line x1="335" y1="177" x2="249" y2="177" stroke="currentColor" stroke-width="1.1" marker-end="url(#arrow-multipt)"/>
+				<line x1="565" y1="177" x2="651" y2="177" stroke="currentColor" stroke-width="1.1" marker-end="url(#arrow-multipt)"/>
+
+				<rect x="235" y="245" width="430" height="42" rx="8" fill="none" stroke="currentColor" stroke-width="1.1"/>
+				<text x="450" y="270" text-anchor="middle" class="node-sub">Pelunasan: kas keluar di PT Tujuan + kas masuk di PT Asal</text>
+				<line x1="450" y1="205" x2="450" y2="241" stroke="currentColor" stroke-width="1.1" stroke-dasharray="4 4" marker-end="url(#arrow-multipt)"/>
+			</svg>
+			<figcaption>Transfer dibuat sebagai draft oleh PT asal (gudang asal &amp; tujuan boleh sama, harga transfer default = harga beli produk). Saat diproses, dalam satu transaksi database: stok PT asal keluar, stok PT tujuan masuk, tagihan antar PT terbit (jatuh tempo sesuai input), dan status menjadi selesai &mdash; tidak bisa dibatalkan. Pelunasan boleh dicicil dan dicatat dari sisi PT mana pun yang terlibat.</figcaption>
+		</figure>
+
+		<h3>Laporan Konsolidasi</h3>
+		<ul class="plain">
+			<li>Laporan bawaan berisi perusahaan aktif. Super Admin dapat memilih satu perusahaan lain atau <strong>Konsolidasi semua perusahaan</strong> (<code>?pt=all</code>) &mdash; tabel detail mendapat kolom PT dan ringkasan per perusahaan.</li>
+			<li>Laba rugi: transfer ke PT lain dihitung sebagai <em>Penjualan Antar PT</em> bagi pengirim. Pada konsolidasi, transfer di dalam grup <strong>dieliminasi</strong>, sehingga laba grup hanya berasal dari penjualan ke pihak luar.</li>
+			<li>Dashboard Super Admin: omzet bulan ini, saldo kas, piutang/hutang dagang &amp; antar PT, serta nilai stok per perusahaan.</li>
+			<li>Kop invoice, surat jalan, dan subjudul export Excel/PDF memakai nama perusahaan pemilik data.</li>
+		</ul>
+	</section>
+
 	<section id="instalasi">
-		<span class="eyebrow">10 &mdash; Setup Lokal</span>
+		<span class="eyebrow">11 &mdash; Setup Lokal</span>
 		<h2>Instalasi (Laragon)</h2>
 		<ol class="steps">
 			<li><strong>Set PHP aktif</strong> &mdash; menu Laragon &rarr; PHP &rarr; pilih <code>7.4.33</code> atau <code>8.3.30</code>. Keduanya sudah diuji berjalan bersih.</li>
-			<li><strong>Import basis data</strong> &mdash; jalankan <code>database/schema.sql</code> &rarr; <code>02_pembelian.sql</code> &rarr; <code>03_penjualan.sql</code> &rarr; <code>04_persediaan.sql</code> &rarr; <code>05_keuangan.sql</code> secara berurutan, lewat HeidiSQL/phpMyAdmin atau CLI <code>mysql -u root &lt; database/&lt;nama_file&gt;</code> untuk masing-masing.</li>
+			<li><strong>Import basis data</strong> &mdash; jalankan <code>database/schema.sql</code> &rarr; <code>02_pembelian.sql</code> &rarr; <code>03_penjualan.sql</code> &rarr; <code>04_persediaan.sql</code> &rarr; <code>05_keuangan.sql</code> &rarr; <code>06_laporan.sql</code> &rarr; <code>07_multi_company.sql</code> &rarr; <code>08_transfer_antar_pt.sql</code> secara berurutan, lewat HeidiSQL/phpMyAdmin atau CLI <code>mysql -u root &lt; database/&lt;nama_file&gt;</code> untuk masing-masing.</li>
 			<li><strong>Cek kredensial koneksi</strong> di <code>application/config/database.php</code> &mdash; default host <code>localhost</code>, user <code>root</code>, tanpa password.</li>
 			<li><strong>Akses aplikasi</strong> di <code>http://semen_app.test/</code> atau <code>http://localhost/semen_app/</code>.</li>
 			<li><strong>Login</strong> dan segera ganti password bawaan.</li>
 		</ol>
 		<div class="callout">
 			<span class="eyebrow">Kredensial Default</span>
-			<p>Username <code>admin</code> &middot; Password <code>admin123</code> &middot; Role <strong>Owner</strong> (akses penuh). Wajib diganti setelah login pertama lewat Manajemen User.</p>
+			<p>Username <code>admin</code> &middot; Password <code>admin123</code> &middot; Role <strong>Owner</strong> + <strong>Super Admin</strong> (akses penuh ke semua perusahaan). Wajib diganti setelah login pertama lewat Manajemen User.</p>
 		</div>
 	</section>
 
 	<section id="panduan">
-		<span class="eyebrow">11 &mdash; Untuk Pengguna</span>
+		<span class="eyebrow">12 &mdash; Untuk Pengguna</span>
 		<h2>Panduan Penggunaan</h2>
 
 		<h3>Master Data</h3>
@@ -1111,7 +1193,7 @@
 	</section>
 
 	<section id="keamanan">
-		<span class="eyebrow">12 &mdash; Sebelum Go-Live</span>
+		<span class="eyebrow">13 &mdash; Sebelum Go-Live</span>
 		<h2>Keamanan &amp; Rencana Lanjutan</h2>
 
 		<h3>Pengerasan Keamanan Sebelum Produksi</h3>

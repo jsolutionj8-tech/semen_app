@@ -1,9 +1,73 @@
 <div class="page-header">
 	<div>
 		<h4>Dashboard</h4>
-		<div class="text-muted">Ringkasan master data, stok, kas, dan tren transaksi 6 bulan terakhir.</div>
+		<div class="text-muted">Ringkasan <strong><?= html_escape($current_user['company_nama']) ?></strong>: master data, stok, kas, dan tren transaksi 6 bulan terakhir.</div>
 	</div>
 </div>
+
+<?php if (!empty($ringkasan_pt)):
+	$tot = array('omzet_bulan' => 0, 'saldo_kas' => 0, 'piutang' => 0, 'hutang' => 0, 'piutang_antar' => 0, 'hutang_antar' => 0, 'nilai_stok' => 0);
+	foreach ($ringkasan_pt as $r) foreach ($tot as $k => $v) $tot[$k] += $r->$k;
+?>
+<div class="card mb-4">
+	<div class="card-body">
+		<div class="d-flex justify-content-between align-items-center mb-3">
+			<h6 class="mb-0"><i class="bi bi-diagram-3 text-warning"></i> Ringkasan Semua Perusahaan <span class="badge bg-warning-subtle text-warning-emphasis ms-1">Super Admin</span></h6>
+			<a href="<?= site_url('laporan/laba-rugi?pt=all') ?>" class="small">Laba rugi konsolidasi <i class="bi bi-arrow-right"></i></a>
+		</div>
+		<div class="table-responsive">
+			<table class="table table-sm table-hover align-middle mb-0">
+				<thead>
+					<tr>
+						<th>Perusahaan</th>
+						<th class="text-end">Omzet Bulan Ini</th>
+						<th class="text-end">Saldo Kas</th>
+						<th class="text-end">Piutang Pelanggan</th>
+						<th class="text-end">Hutang Supplier</th>
+						<th class="text-end">Piutang Antar PT</th>
+						<th class="text-end">Hutang Antar PT</th>
+						<th class="text-end">Nilai Stok</th>
+						<th></th>
+					</tr>
+				</thead>
+				<tbody>
+				<?php foreach ($ringkasan_pt as $r): $aktif = (int) $r->id === (int) $current_user['company_id']; ?>
+					<tr class="<?= $aktif ? 'table-warning' : '' ?>">
+						<td><span class="badge bg-secondary-subtle text-secondary"><?= html_escape($r->kode) ?></span> <?= html_escape($r->nama) ?></td>
+						<td class="text-end"><?= format_rupiah($r->omzet_bulan) ?></td>
+						<td class="text-end <?= $r->saldo_kas < 0 ? 'text-danger' : '' ?>"><?= format_rupiah($r->saldo_kas) ?></td>
+						<td class="text-end"><?= format_rupiah($r->piutang) ?></td>
+						<td class="text-end"><?= format_rupiah($r->hutang) ?></td>
+						<td class="text-end text-success"><?= format_rupiah($r->piutang_antar) ?></td>
+						<td class="text-end text-danger"><?= format_rupiah($r->hutang_antar) ?></td>
+						<td class="text-end"><?= format_rupiah($r->nilai_stok) ?></td>
+						<td class="text-end">
+							<?php if (!$aktif): ?>
+							<a href="<?= site_url('login/masuk/' . $r->id) ?>" class="btn btn-sm btn-outline-secondary py-0" title="Pindah ke perusahaan ini"><i class="bi bi-box-arrow-in-right"></i></a>
+							<?php else: ?>
+							<span class="small text-muted">aktif</span>
+							<?php endif; ?>
+						</td>
+					</tr>
+				<?php endforeach; ?>
+				</tbody>
+				<tfoot>
+					<tr class="fw-bold">
+						<td>Total</td>
+						<td class="text-end"><?= format_rupiah($tot['omzet_bulan']) ?></td>
+						<td class="text-end"><?= format_rupiah($tot['saldo_kas']) ?></td>
+						<td class="text-end"><?= format_rupiah($tot['piutang']) ?></td>
+						<td class="text-end"><?= format_rupiah($tot['hutang']) ?></td>
+						<td class="text-end text-muted" colspan="2">saling hapus antar grup: <?= format_rupiah($tot['piutang_antar']) ?></td>
+						<td class="text-end"><?= format_rupiah($tot['nilai_stok']) ?></td>
+						<td></td>
+					</tr>
+				</tfoot>
+			</table>
+		</div>
+	</div>
+</div>
+<?php endif; ?>
 
 <div class="row g-3 mb-3">
 	<div class="col-sm-6 col-xl-3">

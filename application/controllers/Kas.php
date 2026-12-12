@@ -74,8 +74,7 @@ class Kas extends Auth_Controller {
 			redirect('kas');
 		}
 
-		$terbaru = $this->db->select('id')->order_by('id', 'DESC')->limit(1)->get('kas')->row();
-		if (!$terbaru || (int) $terbaru->id !== (int) $id)
+		if ($this->Kas_model->id_terakhir() !== (int) $id)
 		{
 			$this->session->set_flashdata('error', 'Hanya transaksi kas paling akhir yang dapat dihapus, agar saldo berjalan tetap konsisten.');
 			redirect('kas');

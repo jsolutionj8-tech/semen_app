@@ -6,12 +6,11 @@ class StokOpname_model extends MY_Model {
 	protected $table    = 'stok_opname';
 	protected $order_by  = 'id';
 	protected $order_dir = 'DESC';
+	protected $company_scoped = true;
 
-	public function generate_no_opname()
+	public function generate_no_opname($tanggal = null)
 	{
-		$last = $this->db->select('id')->order_by('id', 'DESC')->limit(1)->get($this->table)->row();
-		$next = $last ? ((int) $last->id + 1) : 1;
-		return 'SO-OP' . date('Y') . str_pad($next, 4, '0', STR_PAD_LEFT);
+		return $this->generate_doc_no('no_opname', 'OP', $tanggal);
 	}
 
 	public function get_all_with_relations($search = null)
@@ -19,6 +18,7 @@ class StokOpname_model extends MY_Model {
 		$this->db->select('stok_opname.*, gudang.nama AS gudang_nama')
 				  ->from('stok_opname')
 				  ->join('gudang', 'gudang.id = stok_opname.gudang_id');
+		$this->scope('stok_opname');
 
 		if ($search)
 		{
@@ -30,12 +30,13 @@ class StokOpname_model extends MY_Model {
 
 	public function get_with_relations($id)
 	{
-		return $this->db->select('stok_opname.*, gudang.nama AS gudang_nama')
-						  ->from('stok_opname')
-						  ->join('gudang', 'gudang.id = stok_opname.gudang_id')
-						  ->where('stok_opname.id', $id)
-						  ->get()
-						  ->row();
+		$this->db->select('stok_opname.*, gudang.nama AS gudang_nama')
+				  ->from('stok_opname')
+				  ->join('gudang', 'gudang.id = stok_opname.gudang_id')
+				  ->where('stok_opname.id', $id);
+		$this->scope('stok_opname');
+
+		return $this->db->get()->row();
 	}
 
 	public function get_items($opname_id)
@@ -57,7 +58,7 @@ class StokOpname_model extends MY_Model {
 	{
 		return $this->db->select('produk.id AS produk_id, produk.kode, produk.nama, produk.satuan, COALESCE(stok.qty, 0) AS qty_sistem', FALSE)
 						  ->from('produk')
-						  ->join('stok', 'stok.produk_id = produk.id AND stok.gudang_id = ' . (int) $gudang_id, 'left')
+						  ->join('stok', 'stok.produk_id = produk.id AND stok.gudang_id = ' . (int) $gudang_id . ' AND stok.company_id = ' . (int) active_company_id(), 'left')
 						  ->where('produk.status', 'active')
 						  ->order_by('produk.nama', 'ASC')
 						  ->get()
@@ -74,8 +75,11 @@ class StokOpname_model extends MY_Model {
 	{
 		$this->db->trans_start();
 
-		$no_opname = $this->generate_no_opname();
+		$this->load->model('Stok_model');
+
+		$no_opname = $this->generate_no_opname($tanggal);
 		$this->db->insert($this->table, array(
+			'company_id' => active_company_id(),
 			'no_opname'  => $no_opname,
 			'tanggal'    => $tanggal,
 			'gudang_id'  => $gudang->id,
@@ -101,43 +105,13 @@ class StokOpname_model extends MY_Model {
 				continue;
 			}
 
-			$this->_set_stok($gudang->id, $item['produk_id'], $item['qty_fisik']);
-
-			$this->db->insert('kartu_stok', array(
-				'gudang_id'   => $gudang->id,
-				'produk_id'   => $item['produk_id'],
-				'tanggal'     => $tanggal,
-				'tipe'        => 'penyesuaian',
-				'qty'         => abs($selisih),
-				'saldo_akhir' => $item['qty_fisik'],
-				'referensi'   => $no_opname,
-				'keterangan'  => $selisih > 0 ? 'Opname: stok fisik lebih' : 'Opname: stok fisik kurang',
-			));
+			$this->Stok_model->set_qty($gudang->id, $item['produk_id'], $item['qty_fisik']);
+			$this->Stok_model->catat_kartu($gudang->id, $item['produk_id'], $tanggal, 'penyesuaian', abs($selisih),
+				$item['qty_fisik'], $no_opname, $selisih > 0 ? 'Opname: stok fisik lebih' : 'Opname: stok fisik kurang');
 		}
 
 		$this->db->trans_complete();
 		return $this->db->trans_status() ? $opname_id : false;
 	}
 
-	private function _set_stok($gudang_id, $produk_id, $qty_baru)
-	{
-		$existing = $this->db->where('gudang_id', $gudang_id)->where('produk_id', $produk_id)->get('stok')->row();
-
-		if ($existing)
-		{
-			$this->db->where('id', $existing->id)->update('stok', array(
-				'qty'        => $qty_baru,
-				'updated_at' => date('Y-m-d H:i:s'),
-			));
-		}
-		else
-		{
-			$this->db->insert('stok', array(
-				'gudang_id'  => $gudang_id,
-				'produk_id'  => $produk_id,
-				'qty'        => $qty_baru,
-				'updated_at' => date('Y-m-d H:i:s'),
-			));
-		}
-	}
 }

@@ -38,7 +38,7 @@ class Purchase_order extends Auth_Controller {
 		$data['po']          = $po;
 		$data['items']       = $this->PurchaseOrder_model->get_items($id);
 		$data['total']       = $this->PurchaseOrder_model->total($id);
-		$data['penerimaan']  = $this->db->where('po_id', $id)->order_by('id', 'DESC')->get('penerimaan_barang')->result();
+		$data['penerimaan']  = $this->db->where('po_id', $id)->where('company_id', active_company_id())->order_by('id', 'DESC')->get('penerimaan_barang')->result();
 
 		$this->render('purchase_order/view', $data);
 	}

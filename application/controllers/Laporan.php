@@ -11,6 +11,69 @@ class Laporan extends Auth_Controller {
 		$this->load->model('Supplier_model');
 		$this->load->model('Produk_model');
 		$this->load->model('Gudang_model');
+		$this->load->model('Company_model');
+		$this->_init_scope();
+	}
+
+	/** Cakupan perusahaan laporan aktif (lihat _init_scope()). */
+	protected $scope = array();
+
+	/**
+	 * Tentukan perusahaan yang dicakup laporan dari parameter ?pt=
+	 *   (kosong) -> perusahaan aktif
+	 *   all      -> konsolidasi semua perusahaan aktif   (super admin)
+	 *   {id}     -> satu perusahaan tertentu             (super admin)
+	 * User biasa selalu terkunci ke perusahaan aktif.
+	 */
+	private function _init_scope()
+	{
+		$pt  = (string) $this->input->get('pt');
+		$ids = array(active_company_id());
+
+		if (is_super_admin())
+		{
+			if ($pt === 'all')
+			{
+				$ids = array_map(function ($c) { return (int) $c->id; }, $this->Company_model->get_active());
+			}
+			elseif (ctype_digit($pt) && $this->Company_model->get($pt))
+			{
+				$ids = array((int) $pt);
+			}
+			else
+			{
+				$pt = '';
+			}
+		}
+		else
+		{
+			$pt = '';
+		}
+
+		$this->Laporan_model->set_companies($ids);
+		$companies = $this->Laporan_model->companies_in_scope();
+
+		if (count($ids) > 1)
+		{
+			$label = 'Konsolidasi ' . implode(', ', array_map(function ($c) { return $c->nama; }, $companies));
+		}
+		else
+		{
+			$label = $companies ? ($companies[0]->nama_lengkap ?: $companies[0]->nama) : '';
+		}
+
+		$this->scope = array(
+			'pt'             => $pt,
+			'pt_list'        => is_super_admin() ? $this->Company_model->get_active() : array(),
+			'scope_label'    => $label,
+			'is_konsolidasi' => count($ids) > 1,
+			'scope_companies'=> $companies,
+		);
+	}
+
+	protected function render($view, $data = array())
+	{
+		parent::render($view, array_merge($this->scope, $data));
 	}
 
 	/** Rentang tanggal default: awal bulan berjalan s.d. hari ini. */
@@ -50,6 +113,7 @@ class Laporan extends Auth_Controller {
 			'detail'        => $detail,
 			'per_pelanggan' => $this->Laporan_model->penjualan_per_pelanggan($dari, $sampai, $produk_id, $pelanggan_id),
 			'per_produk'    => $this->Laporan_model->penjualan_per_produk($dari, $sampai, $pelanggan_id, $produk_id),
+			'per_company'   => $this->Laporan_model->penjualan_per_company($dari, $sampai, $pelanggan_id, $produk_id),
 			'tren'          => $this->Laporan_model->tren_penjualan($dari, $sampai),
 			'total_qty'     => $total_qty,
 			'total_omzet'   => $total_omzet,
@@ -86,6 +150,7 @@ class Laporan extends Auth_Controller {
 			'detail'        => $detail,
 			'per_supplier'  => $this->Laporan_model->pembelian_per_supplier($dari, $sampai, $produk_id, $supplier_id),
 			'per_produk'    => $this->Laporan_model->pembelian_per_produk($dari, $sampai, $supplier_id, $produk_id),
+			'per_company'   => $this->Laporan_model->pembelian_per_company($dari, $sampai, $supplier_id, $produk_id),
 			'tren'          => $this->Laporan_model->tren_pembelian($dari, $sampai),
 			'total_qty'     => $total_qty,
 			'total_nilai'   => $total_nilai,
@@ -126,6 +191,7 @@ class Laporan extends Auth_Controller {
 			'dari'   => $dari,
 			'sampai' => $sampai,
 			'lr'     => $this->Laporan_model->laba_rugi($dari, $sampai),
+			'lr_pt'  => $this->scope['is_konsolidasi'] ? $this->Laporan_model->laba_rugi_per_company($dari, $sampai) : null,
 		);
 
 		$this->render('laporan/laba_rugi', $data);
@@ -160,7 +226,8 @@ class Laporan extends Auth_Controller {
 	private function _data_export($jenis)
 	{
 		list($dari, $sampai) = $this->_filter_tanggal();
-		$periode = 'Periode ' . format_tanggal($dari) . ' s.d. ' . format_tanggal($sampai);
+		$periode = $this->scope['scope_label'] . ' — Periode ' . format_tanggal($dari) . ' s.d. ' . format_tanggal($sampai);
+		$multi   = $this->scope['is_konsolidasi'];
 
 		switch ($jenis)
 		{
@@ -171,11 +238,14 @@ class Laporan extends Auth_Controller {
 				$detail = $this->Laporan_model->penjualan($dari, $sampai, $pelanggan_id, $produk_id);
 
 				$headers = array('No. SO', 'Tanggal', 'Pelanggan', 'Produk', 'Jenis Bayar', 'Qty', 'Satuan', 'Harga Jual', 'Subtotal');
+				if ($multi) array_unshift($headers, 'PT');
 				$rows = array();
 				$total_omzet = 0;
 				foreach ($detail as $r)
 				{
-					$rows[] = array($r->no_so, format_tanggal($r->tanggal), $r->pelanggan_nama, $r->produk_nama, ucfirst($r->jenis_bayar), (float) $r->qty, $r->satuan, (float) $r->harga_jual, (float) $r->subtotal);
+					$row = array($r->no_so, format_tanggal($r->tanggal), $r->pelanggan_nama, $r->produk_nama, ucfirst($r->jenis_bayar), (float) $r->qty, $r->satuan, (float) $r->harga_jual, (float) $r->subtotal);
+					if ($multi) array_unshift($row, $r->company_kode);
+					$rows[] = $row;
 					$total_omzet += (float) $r->subtotal;
 				}
 				return array('Laporan Penjualan', $periode, $headers, $rows, array('Total Omzet' => format_rupiah($total_omzet)));
@@ -187,11 +257,14 @@ class Laporan extends Auth_Controller {
 				$detail = $this->Laporan_model->pembelian($dari, $sampai, $supplier_id, $produk_id);
 
 				$headers = array('No. Penerimaan', 'Tanggal', 'No. PO', 'Supplier', 'Produk', 'Qty Diterima', 'Satuan', 'Harga Beli', 'Subtotal');
+				if ($multi) array_unshift($headers, 'PT');
 				$rows = array();
 				$total_nilai = 0;
 				foreach ($detail as $r)
 				{
-					$rows[] = array($r->no_penerimaan, format_tanggal($r->tanggal), $r->no_po, $r->supplier_nama, $r->produk_nama, (float) $r->qty_diterima, $r->satuan, (float) $r->harga_beli, (float) $r->subtotal);
+					$row = array($r->no_penerimaan, format_tanggal($r->tanggal), $r->no_po, $r->supplier_nama, $r->produk_nama, (float) $r->qty_diterima, $r->satuan, (float) $r->harga_beli, (float) $r->subtotal);
+					if ($multi) array_unshift($row, $r->company_kode);
+					$rows[] = $row;
 					$total_nilai += (float) $r->subtotal;
 				}
 				return array('Laporan Pembelian', $periode, $headers, $rows, array('Total Nilai Pembelian' => format_rupiah($total_nilai)));
@@ -203,27 +276,58 @@ class Laporan extends Auth_Controller {
 				$detail = $this->Laporan_model->kartu_stok_detail($dari, $sampai, $gudang_id, $produk_id);
 
 				$headers = array('Tanggal', 'Gudang', 'Produk', 'Tipe', 'Qty', 'Satuan', 'Saldo Akhir', 'Referensi');
+				if ($multi) array_unshift($headers, 'PT');
 				$rows = array();
 				foreach ($detail as $r)
 				{
-					$rows[] = array(format_tanggal($r->tanggal, true), $r->gudang_nama, $r->produk_nama, ucfirst($r->tipe), (float) $r->qty, $r->satuan, (float) $r->saldo_akhir, $r->referensi);
+					$row = array(format_tanggal($r->tanggal, true), $r->gudang_nama, $r->produk_nama, ucfirst($r->tipe), (float) $r->qty, $r->satuan, (float) $r->saldo_akhir, $r->referensi);
+					if ($multi) array_unshift($row, $r->company_kode);
+					$rows[] = $row;
 				}
 				return array('Laporan Stok & Mutasi', $periode, $headers, $rows, array());
 
 			case 'laba_rugi':
 				$this->require_permission('laporan_laba_rugi', 'view');
-				$lr = $this->Laporan_model->laba_rugi($dari, $sampai);
-
-				$headers = array('Komponen', 'Nilai');
-				$rows = array(
-					array('Pendapatan Kotor', format_rupiah($lr['pendapatan'])),
-					array('Retur Penjualan', '(' . format_rupiah($lr['retur']) . ')'),
-					array('Pendapatan Bersih', format_rupiah($lr['pendapatan_bersih'])),
-					array('Harga Pokok Penjualan (HPP)', '(' . format_rupiah($lr['hpp']) . ')'),
-					array('Laba Kotor', format_rupiah($lr['laba_kotor'])),
-					array('Biaya Operasional', '(' . format_rupiah($lr['biaya_operasional']) . ')'),
-					array('Laba Bersih', format_rupiah($lr['laba_bersih'])),
+				$komponen = array(
+					'pendapatan'         => array('Pendapatan Kotor', false),
+					'penjualan_antar_pt' => array('Penjualan Antar PT', false),
+					'retur'              => array('Retur Penjualan', true),
+					'pendapatan_bersih'  => array('Pendapatan Bersih', false),
+					'hpp'                => array('Harga Pokok Penjualan (HPP)', true),
+					'laba_kotor'         => array('Laba Kotor', false),
+					'biaya_operasional'  => array('Biaya Operasional', true),
+					'laba_bersih'        => array('Laba Bersih', false),
 				);
+				$fmt = function ($nilai, $kurang) {
+					return $kurang ? '(' . format_rupiah($nilai) . ')' : format_rupiah($nilai);
+				};
+
+				if ($multi)
+				{
+					$lr_pt   = $this->Laporan_model->laba_rugi_per_company($dari, $sampai);
+					$headers = array('Komponen');
+					foreach ($lr_pt['per_company'] as $kode => $pt) $headers[] = $kode;
+					$headers[] = 'Konsolidasi';
+
+					$rows = array();
+					foreach ($komponen as $key => $k)
+					{
+						$row = array($k[0]);
+						foreach ($lr_pt['per_company'] as $pt) $row[] = $fmt($pt['lr'][$key], $k[1]);
+						$row[] = $fmt($lr_pt['konsolidasi'][$key], $k[1]);
+						$rows[] = $row;
+					}
+					return array('Laporan Laba Rugi', $periode, $headers, $rows,
+						array('Catatan' => 'Kolom konsolidasi mengeliminasi transfer antar PT dalam cakupan.'));
+				}
+
+				$lr = $this->Laporan_model->laba_rugi($dari, $sampai);
+				$headers = array('Komponen', 'Nilai');
+				$rows = array();
+				foreach ($komponen as $key => $k)
+				{
+					$rows[] = array($k[0], $fmt($lr[$key], $k[1]));
+				}
 				return array('Laporan Laba Rugi', $periode, $headers, $rows, array());
 
 			default:

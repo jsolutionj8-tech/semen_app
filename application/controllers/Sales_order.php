@@ -41,7 +41,7 @@ class Sales_order extends Auth_Controller {
 		$data['items']  = $this->SalesOrder_model->get_items($id);
 		$data['total']  = $this->SalesOrder_model->total($id);
 		$data['piutang']= $this->PiutangPelanggan_model->get_by_so($id);
-		$data['retur']  = $this->db->select('retur_penjualan.*')->where('so_id', $id)->order_by('id', 'DESC')->get('retur_penjualan')->result();
+		$data['retur']  = $this->Retur_model->get_by_so($id);
 
 		$this->render('sales_order/view', $data);
 	}
@@ -228,6 +228,7 @@ class Sales_order extends Auth_Controller {
 		$data['so']    = $so;
 		$data['items'] = $this->SalesOrder_model->get_items($id);
 		$data['total'] = $this->SalesOrder_model->total($id);
+		$data['company'] = $this->_company($so);
 
 		$this->load->view('sales_order/invoice', $data);
 	}
@@ -241,8 +242,16 @@ class Sales_order extends Auth_Controller {
 
 		$data['so']    = $so;
 		$data['items'] = $this->SalesOrder_model->get_items($id);
+		$data['company'] = $this->_company($so);
 
 		$this->load->view('sales_order/surat_jalan', $data);
+	}
+
+	/** Data perusahaan pemilik SO, untuk kop invoice / surat jalan. */
+	private function _company($so)
+	{
+		$this->load->model('Company_model');
+		return $this->Company_model->get($so->company_id);
 	}
 
 	private function _validate()

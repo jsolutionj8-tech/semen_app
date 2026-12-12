@@ -27,6 +27,10 @@ if (!function_exists('current_user'))
 			'role_id'   => $CI->session->userdata('role_id'),
 			'role_name' => $CI->session->userdata('role_name'),
 			'role_slug' => $CI->session->userdata('role_slug'),
+			'is_super_admin' => (bool) $CI->session->userdata('is_super_admin'),
+			'company_id'     => $CI->session->userdata('company_id'),
+			'company_kode'   => $CI->session->userdata('company_kode'),
+			'company_nama'   => $CI->session->userdata('company_nama'),
 		);
 	}
 }
@@ -66,5 +70,42 @@ if (!function_exists('can_view_menu_group'))
 			}
 		}
 		return false;
+	}
+}
+
+if (!function_exists('active_company_id'))
+{
+	/**
+	 * ID perusahaan yang sedang aktif di sesi. 0 bila belum memilih
+	 * perusahaan -- query yang di-scope dengan 0 tidak akan mengembalikan
+	 * data apa pun, sehingga aman secara default.
+	 */
+	function active_company_id()
+	{
+		$CI =& get_instance();
+		return (int) $CI->session->userdata('company_id');
+	}
+}
+
+if (!function_exists('is_super_admin'))
+{
+	function is_super_admin()
+	{
+		$CI =& get_instance();
+		return (bool) $CI->session->userdata('is_super_admin');
+	}
+}
+
+if (!function_exists('user_companies'))
+{
+	/**
+	 * Daftar perusahaan yang boleh diakses user login (array of
+	 * array('id','kode','nama')), dipakai untuk dropdown ganti perusahaan.
+	 */
+	function user_companies()
+	{
+		$CI =& get_instance();
+		$list = $CI->session->userdata('companies');
+		return is_array($list) ? $list : array();
 	}
 }

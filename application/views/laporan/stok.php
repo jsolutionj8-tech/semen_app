@@ -9,6 +9,8 @@
 	</div>
 </div>
 
+<?php $this->load->view('laporan/_scope_info'); ?>
+
 <div class="card mb-4">
 	<div class="card-body">
 		<form method="get" class="row g-2">
@@ -34,6 +36,7 @@
 					<?php endforeach; ?>
 				</select>
 			</div>
+<?php $this->load->view('laporan/_filter_pt'); ?>
 			<div class="col-auto">
 				<button type="submit" class="btn btn-outline-secondary"><i class="bi bi-search"></i> Filter</button>
 			</div>
@@ -48,15 +51,16 @@
 			<table class="table table-sm align-middle mb-0">
 				<thead>
 					<tr>
-						<th>Produk</th><th>Gudang</th>
+<?php if ($is_konsolidasi): ?><th>PT</th><?php endif; ?><th>Produk</th><th>Gudang</th>
 						<th class="text-end">Masuk</th><th class="text-end">Keluar</th><th class="text-end">Penyesuaian</th><th class="text-end">Saldo Terakhir</th>
 					</tr>
 				</thead>
 				<tbody>
 				<?php if (empty($ringkasan)): ?>
-					<tr><td colspan="6" class="text-center text-muted py-3">Tidak ada pergerakan stok pada periode ini.</td></tr>
+					<tr><td colspan="<?= 6 + (int) $is_konsolidasi ?>" class="text-center text-muted py-3">Tidak ada pergerakan stok pada periode ini.</td></tr>
 				<?php else: foreach ($ringkasan as $row): ?>
 					<tr>
+						<?php if ($is_konsolidasi): ?><td><span class="badge bg-secondary-subtle text-secondary"><?= html_escape($row->company_kode) ?></span></td><?php endif; ?>
 						<td><?= html_escape($row->produk_kode) ?> &mdash; <?= html_escape($row->produk_nama) ?></td>
 						<td><?= html_escape($row->gudang_nama) ?></td>
 						<td class="text-end text-success"><?= (int) $row->total_masuk ?></td>
@@ -77,13 +81,14 @@
 		<div class="table-responsive">
 			<table class="table table-hover align-middle mb-0">
 				<thead>
-					<tr><th>Tanggal</th><th>Gudang</th><th>Produk</th><th>Tipe</th><th class="text-end">Qty</th><th class="text-end">Saldo Akhir</th><th>Referensi</th></tr>
+					<tr><?php if ($is_konsolidasi): ?><th>PT</th><?php endif; ?><th>Tanggal</th><th>Gudang</th><th>Produk</th><th>Tipe</th><th class="text-end">Qty</th><th class="text-end">Saldo Akhir</th><th>Referensi</th></tr>
 				</thead>
 				<tbody>
 				<?php if (empty($detail)): ?>
-					<tr><td colspan="7" class="text-center text-muted py-4">Tidak ada mutasi pada periode ini.</td></tr>
+					<tr><td colspan="<?= 7 + (int) $is_konsolidasi ?>" class="text-center text-muted py-4">Tidak ada mutasi pada periode ini.</td></tr>
 				<?php else: foreach ($detail as $row): ?>
 					<tr>
+						<?php if ($is_konsolidasi): ?><td><span class="badge bg-secondary-subtle text-secondary"><?= html_escape($row->company_kode) ?></span></td><?php endif; ?>
 						<td><?= format_tanggal($row->tanggal, true) ?></td>
 						<td><?= html_escape($row->gudang_nama) ?></td>
 						<td><?= html_escape($row->produk_nama) ?></td>

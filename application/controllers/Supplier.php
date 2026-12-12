@@ -47,6 +47,7 @@ class Supplier extends Auth_Controller {
 		}
 
 		$data['supplier'] = null;
+		$data['kode']     = $this->Supplier_model->generate_kode();
 		$this->render('supplier/form', $data);
 	}
 
@@ -80,6 +81,7 @@ class Supplier extends Auth_Controller {
 		}
 
 		$data['supplier'] = $supplier;
+		$data['kode']     = $supplier->kode;
 		$this->render('supplier/form', $data);
 	}
 

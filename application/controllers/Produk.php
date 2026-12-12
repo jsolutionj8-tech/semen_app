@@ -50,6 +50,7 @@ class Produk extends Auth_Controller {
 		}
 
 		$data['produk'] = null;
+		$data['kode']   = $this->Produk_model->generate_kode();
 		$this->render('produk/form', $data);
 	}
 
@@ -86,6 +87,7 @@ class Produk extends Auth_Controller {
 		}
 
 		$data['produk'] = $produk;
+		$data['kode']   = $produk->kode;
 		$this->render('produk/form', $data);
 	}
 

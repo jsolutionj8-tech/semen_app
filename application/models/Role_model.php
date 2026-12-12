@@ -46,7 +46,11 @@ class Role_model extends MY_Model {
 
 	public function user_count($role_id)
 	{
-		return (int) $this->db->where('role_id', $role_id)->count_all_results('users');
+		$sql = 'SELECT COUNT(DISTINCT user_id) AS n FROM (
+					SELECT id AS user_id FROM users WHERE role_id = ?
+					UNION SELECT user_id FROM user_companies WHERE role_id = ?
+				) t';
+		return (int) $this->db->query($sql, array($role_id, $role_id))->row()->n;
 	}
 
 	public function slug_exists($slug, $except_id = null)

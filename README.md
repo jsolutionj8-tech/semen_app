@@ -20,7 +20,7 @@ CodeIgniter 3.1.13 resmi mendukung hingga PHP 8.1, tapi aplikasi ini sudah diuji
 ## Instalasi (Laragon)
 
 1. **Set PHP aktif** — buka Laragon → menu PHP → pilih `7.4.33` (atau versi 8.1 bila sudah di-download penuh).
-2. **Buat database** — jalankan `database/schema.sql`, `02_pembelian.sql`, `03_penjualan.sql`, `04_persediaan.sql`, `05_keuangan.sql`, lalu `06_laporan.sql` **secara berurutan**, melalui HeidiSQL/phpMyAdmin bawaan Laragon, atau via CLI (memakai client MariaDB dari Laragon):
+2. **Buat database** — jalankan `database/schema.sql`, `02_pembelian.sql`, `03_penjualan.sql`, `04_persediaan.sql`, `05_keuangan.sql`, `06_laporan.sql`, `07_multi_company.sql`, lalu `08_transfer_antar_pt.sql` **secara berurutan**, melalui HeidiSQL/phpMyAdmin bawaan Laragon, atau via CLI (memakai client MariaDB dari Laragon):
    ```
    "C:\laragon\bin\mysql\mariadb-10.4.24-winx64\bin\mysql.exe" -u root < database/schema.sql
    "C:\laragon\bin\mysql\mariadb-10.4.24-winx64\bin\mysql.exe" -u root < database/02_pembelian.sql
@@ -28,8 +28,10 @@ CodeIgniter 3.1.13 resmi mendukung hingga PHP 8.1, tapi aplikasi ini sudah diuji
    "C:\laragon\bin\mysql\mariadb-10.4.24-winx64\bin\mysql.exe" -u root < database/04_persediaan.sql
    "C:\laragon\bin\mysql\mariadb-10.4.24-winx64\bin\mysql.exe" -u root < database/05_keuangan.sql
    "C:\laragon\bin\mysql\mariadb-10.4.24-winx64\bin\mysql.exe" -u root < database/06_laporan.sql
+   "C:\laragon\bin\mysql\mariadb-10.4.24-winx64\bin\mysql.exe" -u root < database/07_multi_company.sql
+   "C:\laragon\bin\mysql\mariadb-10.4.24-winx64\bin\mysql.exe" -u root < database/08_transfer_antar_pt.sql
    ```
-   `schema.sql` membuat database `db_semen_app` beserta fondasi (role, user admin, master data). `02_pembelian.sql` menambahkan tabel Purchase Order, Penerimaan Barang, Hutang Supplier, dan ledger stok. `03_penjualan.sql` menambahkan Order Penjualan, Piutang Pelanggan, dan Retur Penjualan. `04_persediaan.sql` menambahkan Mutasi Stok dan Stok Opname. `05_keuangan.sql` menambahkan buku Kas Masuk/Keluar. `06_laporan.sql` hanya menambahkan hak akses modul Laporan (tidak ada tabel baru — lihat [docs/DATABASE.md](docs/DATABASE.md)).
+   `schema.sql` membuat database `db_semen_app` beserta fondasi (role, user admin, master data). `02_pembelian.sql` menambahkan tabel Purchase Order, Penerimaan Barang, Hutang Supplier, dan ledger stok. `03_penjualan.sql` menambahkan Order Penjualan, Piutang Pelanggan, dan Retur Penjualan. `04_persediaan.sql` menambahkan Mutasi Stok dan Stok Opname. `05_keuangan.sql` menambahkan buku Kas Masuk/Keluar. `06_laporan.sql` hanya menambahkan hak akses modul Laporan (tidak ada tabel baru — lihat [docs/DATABASE.md](docs/DATABASE.md)). `07_multi_company.sql` mengaktifkan **multi perusahaan**: tabel `companies` (CV MBI, PT ANS, PT LIA, PAL JAYA) dan `user_companies` (akses + role user per perusahaan), kolom `company_id` di seluruh tabel transaksi/stok/kas, dan memindahkan seluruh data lama ke CV MBI. User `admin` dijadikan Super Admin. `08_transfer_antar_pt.sql` menambahkan Transfer Stok Antar PT beserta hutang/piutang antar PT.
 3. **Cek koneksi database** — sudah dikonfigurasi di [application/config/database.php](application/config/database.php) (host `localhost`, user `root`, password kosong, database `db_semen_app`). Sesuaikan bila kredensial MySQL Anda berbeda.
 4. **Dependency PHP (Composer)** — folder `vendor/` (PhpSpreadsheet + Dompdf, dipakai modul Laporan untuk export Excel/PDF) sudah disertakan di repo, jadi langkah ini opsional. Bila `vendor/` tidak ada atau ingin memperbarui dependency, jalankan `composer install` memakai PHP ≥7.4 (mis. PHP 8.3 bawaan Laragon):
    ```
@@ -67,12 +69,14 @@ semen_app/
 │   ├── 03_penjualan.sql    tambahan tabel modul Penjualan (order, piutang, retur)
 │   ├── 04_persediaan.sql   tambahan tabel Mutasi Stok & Stok Opname
 │   ├── 05_keuangan.sql     tambahan tabel Kas Masuk/Keluar
-│   └── 06_laporan.sql      tambahan hak akses modul Laporan (tidak ada tabel baru)
+│   ├── 06_laporan.sql      tambahan hak akses modul Laporan (tidak ada tabel baru)
+│   ├── 07_multi_company.sql  multi perusahaan (companies, user_companies, company_id)
+│   └── 08_transfer_antar_pt.sql  transfer stok & hutang/piutang antar PT
 ├── vendor/                 dependency Composer (PhpSpreadsheet, Dompdf) — lihat composer.json
 └── system/                 core framework CodeIgniter 3 (jangan diubah manual)
 ```
 
-Jalankan keenam file SQL secara berurutan (`schema.sql` → `02_pembelian.sql` → `03_penjualan.sql` → `04_persediaan.sql` → `05_keuangan.sql` → `06_laporan.sql`) saat instalasi baru.
+Jalankan kedelapan file SQL secara berurutan (`schema.sql` → `02_pembelian.sql` → `03_penjualan.sql` → `04_persediaan.sql` → `05_keuangan.sql` → `06_laporan.sql` → `07_multi_company.sql` → `08_transfer_antar_pt.sql`) saat instalasi baru.
 
 ## Status Modul
 

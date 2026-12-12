@@ -6,6 +6,7 @@ class HutangSupplier_model extends MY_Model {
 	protected $table    = 'hutang_supplier';
 	protected $order_by  = 'jatuh_tempo';
 	protected $order_dir = 'ASC';
+	protected $company_scoped = true;
 
 	public function get_all_with_relations($search = null, $status = null)
 	{
@@ -13,6 +14,7 @@ class HutangSupplier_model extends MY_Model {
 				  ->from('hutang_supplier')
 				  ->join('supplier', 'supplier.id = hutang_supplier.supplier_id')
 				  ->join('penerimaan_barang', 'penerimaan_barang.id = hutang_supplier.penerimaan_id');
+		$this->scope('hutang_supplier');
 
 		if ($search)
 		{
@@ -32,13 +34,14 @@ class HutangSupplier_model extends MY_Model {
 
 	public function get_with_relations($id)
 	{
-		return $this->db->select('hutang_supplier.*, supplier.nama AS supplier_nama, penerimaan_barang.no_penerimaan')
-						  ->from('hutang_supplier')
-						  ->join('supplier', 'supplier.id = hutang_supplier.supplier_id')
-						  ->join('penerimaan_barang', 'penerimaan_barang.id = hutang_supplier.penerimaan_id')
-						  ->where('hutang_supplier.id', $id)
-						  ->get()
-						  ->row();
+		$this->db->select('hutang_supplier.*, supplier.nama AS supplier_nama, penerimaan_barang.no_penerimaan')
+				  ->from('hutang_supplier')
+				  ->join('supplier', 'supplier.id = hutang_supplier.supplier_id')
+				  ->join('penerimaan_barang', 'penerimaan_barang.id = hutang_supplier.penerimaan_id')
+				  ->where('hutang_supplier.id', $id);
+		$this->scope('hutang_supplier');
+
+		return $this->db->get()->row();
 	}
 
 	public function get_pembayaran($hutang_id)
@@ -48,6 +51,7 @@ class HutangSupplier_model extends MY_Model {
 
 	public function total_belum_lunas()
 	{
+		$this->scope();
 		$row = $this->db->select('SUM(jumlah - jumlah_dibayar) AS total', FALSE)
 						  ->where_in('status', array('belum_lunas', 'lunas_sebagian'))
 						  ->get($this->table)

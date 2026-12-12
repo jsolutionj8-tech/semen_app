@@ -6,12 +6,11 @@ class PurchaseOrder_model extends MY_Model {
 	protected $table    = 'purchase_orders';
 	protected $order_by  = 'id';
 	protected $order_dir = 'DESC';
+	protected $company_scoped = true;
 
-	public function generate_no_po()
+	public function generate_no_po($tanggal = null)
 	{
-		$last = $this->db->select('id')->order_by('id', 'DESC')->limit(1)->get($this->table)->row();
-		$next = $last ? ((int) $last->id + 1) : 1;
-		return 'PO' . date('Y') . str_pad($next, 4, '0', STR_PAD_LEFT);
+		return $this->generate_doc_no('no_po', 'PO', $tanggal);
 	}
 
 	public function get_all_with_relations($search = null, $status = null)
@@ -20,6 +19,7 @@ class PurchaseOrder_model extends MY_Model {
 				  ->from('purchase_orders')
 				  ->join('supplier', 'supplier.id = purchase_orders.supplier_id')
 				  ->join('gudang', 'gudang.id = purchase_orders.gudang_id');
+		$this->scope('purchase_orders');
 
 		if ($search)
 		{
@@ -39,13 +39,14 @@ class PurchaseOrder_model extends MY_Model {
 
 	public function get_with_relations($id)
 	{
-		return $this->db->select('purchase_orders.*, supplier.nama AS supplier_nama, gudang.nama AS gudang_nama')
-						  ->from('purchase_orders')
-						  ->join('supplier', 'supplier.id = purchase_orders.supplier_id')
-						  ->join('gudang', 'gudang.id = purchase_orders.gudang_id')
-						  ->where('purchase_orders.id', $id)
-						  ->get()
-						  ->row();
+		$this->db->select('purchase_orders.*, supplier.nama AS supplier_nama, gudang.nama AS gudang_nama')
+				  ->from('purchase_orders')
+				  ->join('supplier', 'supplier.id = purchase_orders.supplier_id')
+				  ->join('gudang', 'gudang.id = purchase_orders.gudang_id')
+				  ->where('purchase_orders.id', $id);
+		$this->scope('purchase_orders');
+
+		return $this->db->get()->row();
 	}
 
 	public function get_items($po_id)
@@ -60,11 +61,13 @@ class PurchaseOrder_model extends MY_Model {
 
 	public function get_open_for_penerimaan()
 	{
-		return $this->db->select('purchase_orders.*, supplier.nama AS supplier_nama')
-						  ->from('purchase_orders')
-						  ->join('supplier', 'supplier.id = purchase_orders.supplier_id')
-						  ->where_in('purchase_orders.status', array('dikirim', 'diterima_sebagian'))
-						  ->order_by('purchase_orders.id', 'DESC')
+		$this->db->select('purchase_orders.*, supplier.nama AS supplier_nama')
+				  ->from('purchase_orders')
+				  ->join('supplier', 'supplier.id = purchase_orders.supplier_id')
+				  ->where_in('purchase_orders.status', array('dikirim', 'diterima_sebagian'));
+		$this->scope('purchase_orders');
+
+		return $this->db->order_by('purchase_orders.id', 'DESC')
 						  ->get()
 						  ->result();
 	}
@@ -77,7 +80,8 @@ class PurchaseOrder_model extends MY_Model {
 	{
 		$this->db->trans_start();
 
-		$header['no_po'] = $this->generate_no_po();
+		$header['company_id'] = active_company_id();
+		$header['no_po']      = $this->generate_no_po(isset($header['tanggal']) ? $header['tanggal'] : null);
 		$this->db->insert($this->table, $header);
 		$po_id = $this->db->insert_id();
 

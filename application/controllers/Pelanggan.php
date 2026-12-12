@@ -48,6 +48,7 @@ class Pelanggan extends Auth_Controller {
 		}
 
 		$data['pelanggan'] = null;
+		$data['kode']      = $this->Pelanggan_model->generate_kode();
 		$this->render('pelanggan/form', $data);
 	}
 
@@ -82,6 +83,7 @@ class Pelanggan extends Auth_Controller {
 		}
 
 		$data['pelanggan'] = $pelanggan;
+		$data['kode']      = $pelanggan->kode;
 		$this->render('pelanggan/form', $data);
 	}
 

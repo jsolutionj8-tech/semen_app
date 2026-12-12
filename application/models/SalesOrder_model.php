@@ -6,12 +6,11 @@ class SalesOrder_model extends MY_Model {
 	protected $table    = 'sales_orders';
 	protected $order_by  = 'id';
 	protected $order_dir = 'DESC';
+	protected $company_scoped = true;
 
-	public function generate_no_so()
+	public function generate_no_so($tanggal = null)
 	{
-		$last = $this->db->select('id')->order_by('id', 'DESC')->limit(1)->get($this->table)->row();
-		$next = $last ? ((int) $last->id + 1) : 1;
-		return 'SO' . date('Y') . str_pad($next, 4, '0', STR_PAD_LEFT);
+		return $this->generate_doc_no('no_so', 'SO', $tanggal);
 	}
 
 	public function get_all_with_relations($search = null, $status = null)
@@ -20,6 +19,7 @@ class SalesOrder_model extends MY_Model {
 				  ->from('sales_orders')
 				  ->join('pelanggan', 'pelanggan.id = sales_orders.pelanggan_id')
 				  ->join('gudang', 'gudang.id = sales_orders.gudang_id');
+		$this->scope('sales_orders');
 
 		if ($search)
 		{
@@ -39,14 +39,15 @@ class SalesOrder_model extends MY_Model {
 
 	public function get_with_relations($id)
 	{
-		return $this->db->select('sales_orders.*, pelanggan.nama AS pelanggan_nama, pelanggan.alamat AS pelanggan_alamat, pelanggan.telepon AS pelanggan_telepon, gudang.nama AS gudang_nama, gudang.alamat AS gudang_alamat, armada.nama_kendaraan, armada.plat_nomor, armada.nama_sopir')
-						  ->from('sales_orders')
-						  ->join('pelanggan', 'pelanggan.id = sales_orders.pelanggan_id')
-						  ->join('gudang', 'gudang.id = sales_orders.gudang_id')
-						  ->join('armada', 'armada.id = sales_orders.armada_id', 'left')
-						  ->where('sales_orders.id', $id)
-						  ->get()
-						  ->row();
+		$this->db->select('sales_orders.*, pelanggan.nama AS pelanggan_nama, pelanggan.alamat AS pelanggan_alamat, pelanggan.telepon AS pelanggan_telepon, gudang.nama AS gudang_nama, gudang.alamat AS gudang_alamat, armada.nama_kendaraan, armada.plat_nomor, armada.nama_sopir')
+				  ->from('sales_orders')
+				  ->join('pelanggan', 'pelanggan.id = sales_orders.pelanggan_id')
+				  ->join('gudang', 'gudang.id = sales_orders.gudang_id')
+				  ->join('armada', 'armada.id = sales_orders.armada_id', 'left')
+				  ->where('sales_orders.id', $id);
+		$this->scope('sales_orders');
+
+		return $this->db->get()->row();
 	}
 
 	public function get_items($so_id)
@@ -63,7 +64,8 @@ class SalesOrder_model extends MY_Model {
 	{
 		$this->db->trans_start();
 
-		$header['no_so'] = $this->generate_no_so();
+		$header['company_id'] = active_company_id();
+		$header['no_so']      = $this->generate_no_so(isset($header['tanggal']) ? $header['tanggal'] : null);
 		$this->db->insert($this->table, $header);
 		$so_id = $this->db->insert_id();
 
@@ -116,13 +118,13 @@ class SalesOrder_model extends MY_Model {
 	 */
 	public function cek_kecukupan_stok($so_id, $gudang_id)
 	{
+		$this->load->model('Stok_model');
 		$items = $this->get_items($so_id);
 		$kurang = array();
 
 		foreach ($items as $item)
 		{
-			$stok = $this->db->where('gudang_id', $gudang_id)->where('produk_id', $item->produk_id)->get('stok')->row();
-			$tersedia = $stok ? (int) $stok->qty : 0;
+			$tersedia = $this->Stok_model->qty($gudang_id, $item->produk_id);
 
 			if ($tersedia < $item->qty)
 			{
@@ -145,24 +147,16 @@ class SalesOrder_model extends MY_Model {
 	 */
 	public function proses($so, $created_by = null)
 	{
+		$this->load->model('Stok_model');
 		$items = $this->get_items($so->id);
 
 		$this->db->trans_start();
 
 		foreach ($items as $item)
 		{
-			$saldo_baru = $this->_kurangi_stok($so->gudang_id, $item->produk_id, $item->qty);
-
-			$this->db->insert('kartu_stok', array(
-				'gudang_id'   => $so->gudang_id,
-				'produk_id'   => $item->produk_id,
-				'tanggal'     => $so->tanggal,
-				'tipe'        => 'keluar',
-				'qty'         => $item->qty,
-				'saldo_akhir' => $saldo_baru,
-				'referensi'   => $so->no_so,
-				'keterangan'  => 'Penjualan ke pelanggan',
-			));
+			$saldo_baru = $this->Stok_model->geser($so->gudang_id, $item->produk_id, -$item->qty);
+			$this->Stok_model->catat_kartu($so->gudang_id, $item->produk_id, $so->tanggal, 'keluar', $item->qty,
+				$saldo_baru, $so->no_so, 'Penjualan ke pelanggan');
 		}
 
 		$this->db->where('id', $so->id)->update($this->table, array(
@@ -175,7 +169,8 @@ class SalesOrder_model extends MY_Model {
 		if ($so->jenis_bayar === 'kredit')
 		{
 			$this->db->insert('piutang_pelanggan', array(
-				'no_piutang'   => 'PIU' . date('Y') . str_pad($so->id, 4, '0', STR_PAD_LEFT),
+				'company_id'   => active_company_id(),
+				'no_piutang'   => $this->generate_doc_no('no_piutang', 'PIU', $so->tanggal, null, 'piutang_pelanggan'),
 				'pelanggan_id' => $so->pelanggan_id,
 				'so_id'        => $so->id,
 				'tanggal'      => $so->tanggal,
@@ -194,29 +189,5 @@ class SalesOrder_model extends MY_Model {
 		return $this->db->trans_status();
 	}
 
-	private function _kurangi_stok($gudang_id, $produk_id, $qty)
-	{
-		$existing = $this->db->where('gudang_id', $gudang_id)->where('produk_id', $produk_id)->get('stok')->row();
-		$saldo_baru = ($existing ? $existing->qty : 0) - $qty;
-
-		if ($existing)
-		{
-			$this->db->where('id', $existing->id)->update('stok', array(
-				'qty'        => $saldo_baru,
-				'updated_at' => date('Y-m-d H:i:s'),
-			));
-		}
-		else
-		{
-			$this->db->insert('stok', array(
-				'gudang_id'  => $gudang_id,
-				'produk_id'  => $produk_id,
-				'qty'        => $saldo_baru,
-				'updated_at' => date('Y-m-d H:i:s'),
-			));
-		}
-
-		return $saldo_baru;
-	}
 
 }

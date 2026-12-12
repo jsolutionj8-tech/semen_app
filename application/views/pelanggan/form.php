@@ -9,7 +9,11 @@
 		<?= validation_errors('<div class="alert alert-danger">', '</div>') ?>
 		<form method="post">
 			<div class="row g-3">
-				<div class="col-md-6">
+				<div class="col-md-3">
+					<label class="form-label">Kode Pelanggan</label>
+					<input type="text" class="form-control" value="<?= html_escape($kode) ?>" readonly>
+				</div>
+				<div class="col-md-9">
 					<label class="form-label">Nama Pelanggan</label>
 					<input type="text" name="nama" class="form-control" value="<?= html_escape($pelanggan->nama ?? set_value('nama')) ?>" required>
 				</div>

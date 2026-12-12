@@ -1,7 +1,7 @@
 <div class="page-header">
 	<div>
 		<h4>Manajemen User</h4>
-		<div class="text-muted">Akun pengguna sistem beserta role masing-masing.</div>
+		<div class="text-muted">Akun pengguna sistem beserta akses perusahaan & role di masing-masing perusahaan.</div>
 	</div>
 	<?php if (has_permission('user', 'add')): ?>
 	<a href="<?= site_url('user/add') ?>" class="btn btn-accent"><i class="bi bi-plus-lg"></i> Tambah User</a>
@@ -25,7 +25,7 @@
 					<tr>
 						<th>Username</th>
 						<th>Nama Lengkap</th>
-						<th>Role</th>
+						<th>Akses Perusahaan : Role</th>
 						<th>Email</th>
 						<th>Login Terakhir</th>
 						<th>Status</th>
@@ -39,7 +39,18 @@
 					<tr>
 						<td><?= html_escape($row->username) ?></td>
 						<td><?= html_escape($row->full_name) ?></td>
-						<td><span class="badge bg-primary-subtle text-primary"><?= html_escape($row->role_name) ?></span></td>
+						<td>
+							<?php if ($row->is_super_admin): ?>
+								<span class="badge bg-warning-subtle text-warning-emphasis">Super Admin &middot; semua perusahaan</span>
+								<span class="badge bg-primary-subtle text-primary"><?= html_escape($row->role_name) ?></span>
+							<?php elseif ($row->akses_perusahaan): ?>
+								<?php foreach (explode(', ', $row->akses_perusahaan) as $akses): ?>
+								<span class="badge bg-primary-subtle text-primary"><?= html_escape($akses) ?></span>
+								<?php endforeach; ?>
+							<?php else: ?>
+								<span class="text-muted small fst-italic">belum ada akses</span>
+							<?php endif; ?>
+						</td>
 						<td><?= html_escape($row->email) ?></td>
 						<td><?= format_tanggal($row->last_login, true) ?></td>
 						<td><?= status_badge($row->status) ?></td>

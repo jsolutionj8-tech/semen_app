@@ -53,6 +53,7 @@ $config['menu'] = array(
 			array('key' => 'stok',        'label' => 'Kartu Stok',    'icon' => 'bi-clipboard-data',  'url' => 'stok'),
 			array('key' => 'mutasi_stok', 'label' => 'Mutasi Stok',   'icon' => 'bi-arrow-left-right','url' => 'mutasi-stok'),
 			array('key' => 'stok_opname', 'label' => 'Stok Opname',  'icon' => 'bi-clipboard-check', 'url' => 'stok-opname'),
+			array('key' => 'transfer_antar_pt', 'label' => 'Transfer Antar PT', 'icon' => 'bi-building-up', 'url' => 'transfer-antar-pt'),
 		),
 	),
 	array(
@@ -60,6 +61,7 @@ $config['menu'] = array(
 		'icon'     => 'bi-wallet2',
 		'children' => array(
 			array('key' => 'kas', 'label' => 'Kas Masuk / Keluar', 'icon' => 'bi-cash-stack', 'url' => 'kas'),
+			array('key' => 'tagihan_antar_pt', 'label' => 'Hutang/Piutang Antar PT', 'icon' => 'bi-arrow-left-right', 'url' => 'tagihan-antar-pt'),
 		),
 	),
 	array(
@@ -76,6 +78,7 @@ $config['menu'] = array(
 		'label'    => 'Pengguna & Hak Akses',
 		'icon'     => 'bi-person-gear',
 		'children' => array(
+			array('key' => 'company', 'label' => 'Master Perusahaan', 'icon' => 'bi-buildings', 'url' => 'company', 'super_admin' => true),
 			array('key' => 'user', 'label' => 'Manajemen User',  'icon' => 'bi-person-badge',  'url' => 'user'),
 			array('key' => 'role', 'label' => 'Role & Hak Akses','icon' => 'bi-shield-lock',   'url' => 'role'),
 			array('key' => 'log',  'label' => 'Log Aktivitas',   'icon' => 'bi-clock-history', 'url' => 'log'),

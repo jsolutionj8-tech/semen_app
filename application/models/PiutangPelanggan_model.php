@@ -6,6 +6,7 @@ class PiutangPelanggan_model extends MY_Model {
 	protected $table    = 'piutang_pelanggan';
 	protected $order_by  = 'jatuh_tempo';
 	protected $order_dir = 'ASC';
+	protected $company_scoped = true;
 
 	public function get_all_with_relations($search = null, $status = null)
 	{
@@ -13,6 +14,7 @@ class PiutangPelanggan_model extends MY_Model {
 				  ->from('piutang_pelanggan')
 				  ->join('pelanggan', 'pelanggan.id = piutang_pelanggan.pelanggan_id')
 				  ->join('sales_orders', 'sales_orders.id = piutang_pelanggan.so_id');
+		$this->scope('piutang_pelanggan');
 
 		if ($search)
 		{
@@ -32,17 +34,19 @@ class PiutangPelanggan_model extends MY_Model {
 
 	public function get_with_relations($id)
 	{
-		return $this->db->select('piutang_pelanggan.*, pelanggan.nama AS pelanggan_nama, sales_orders.no_so')
-						  ->from('piutang_pelanggan')
-						  ->join('pelanggan', 'pelanggan.id = piutang_pelanggan.pelanggan_id')
-						  ->join('sales_orders', 'sales_orders.id = piutang_pelanggan.so_id')
-						  ->where('piutang_pelanggan.id', $id)
-						  ->get()
-						  ->row();
+		$this->db->select('piutang_pelanggan.*, pelanggan.nama AS pelanggan_nama, sales_orders.no_so')
+				  ->from('piutang_pelanggan')
+				  ->join('pelanggan', 'pelanggan.id = piutang_pelanggan.pelanggan_id')
+				  ->join('sales_orders', 'sales_orders.id = piutang_pelanggan.so_id')
+				  ->where('piutang_pelanggan.id', $id);
+		$this->scope('piutang_pelanggan');
+
+		return $this->db->get()->row();
 	}
 
 	public function get_by_so($so_id)
 	{
+		$this->scope();
 		return $this->db->where('so_id', $so_id)->get($this->table)->row();
 	}
 
@@ -53,6 +57,7 @@ class PiutangPelanggan_model extends MY_Model {
 
 	public function total_belum_lunas()
 	{
+		$this->scope();
 		$row = $this->db->select('SUM(jumlah - jumlah_dibayar) AS total', FALSE)
 						  ->where_in('status', array('belum_lunas', 'lunas_sebagian'))
 						  ->get($this->table)
