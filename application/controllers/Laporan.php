@@ -92,15 +92,18 @@ class Laporan extends Auth_Controller {
 		list($dari, $sampai) = $this->_filter_tanggal();
 		$pelanggan_id = $this->input->get('pelanggan_id');
 		$produk_id    = $this->input->get('produk_id');
+		$tipe         = $this->_tipe_ppn();
 
 		$detail = $this->Laporan_model->penjualan($dari, $sampai, $pelanggan_id, $produk_id);
 
 		$total_qty = 0;
 		$total_omzet = 0;
+		$total_ppn = 0;
 		foreach ($detail as $row)
 		{
 			$total_qty   += (float) $row->qty;
 			$total_omzet += (float) $row->subtotal;
+			$total_ppn   += (float) $row->ppn;
 		}
 
 		$data = array(
@@ -117,9 +120,20 @@ class Laporan extends Auth_Controller {
 			'tren'          => $this->Laporan_model->tren_penjualan($dari, $sampai),
 			'total_qty'     => $total_qty,
 			'total_omzet'   => $total_omzet,
+			'total_ppn'     => $total_ppn,
+			'tipe'          => $tipe,
 		);
 
 		$this->render('laporan/penjualan', $data);
+	}
+
+	/** Tipe laporan penjualan dari ?tipe= (ppn / non_ppn / kosong = semua). */
+	private function _tipe_ppn()
+	{
+		$tipe = (string) $this->input->get('tipe');
+		$tipe = in_array($tipe, array('ppn', 'non_ppn'), true) ? $tipe : '';
+		$this->Laporan_model->set_tipe_ppn($tipe);
+		return $tipe;
 	}
 
 	public function pembelian()
@@ -235,20 +249,28 @@ class Laporan extends Auth_Controller {
 				$this->require_permission('laporan_penjualan', 'view');
 				$pelanggan_id = $this->input->get('pelanggan_id');
 				$produk_id    = $this->input->get('produk_id');
+				$tipe         = $this->_tipe_ppn();
 				$detail = $this->Laporan_model->penjualan($dari, $sampai, $pelanggan_id, $produk_id);
 
-				$headers = array('No. SO', 'Tanggal', 'Pelanggan', 'Produk', 'Jenis Bayar', 'Qty', 'Satuan', 'Harga Jual', 'Subtotal');
+				$headers = array('No. SO', 'Tanggal', 'Pelanggan', 'Produk', 'Jenis Bayar', 'Qty', 'Satuan', 'Harga Jual', 'Diskon', 'Subtotal (DPP)', 'PPN %', 'PPN', 'Total + PPN');
 				if ($multi) array_unshift($headers, 'PT');
 				$rows = array();
 				$total_omzet = 0;
+				$total_ppn = 0;
 				foreach ($detail as $r)
 				{
-					$row = array($r->no_so, format_tanggal($r->tanggal), $r->pelanggan_nama, $r->produk_nama, ucfirst($r->jenis_bayar), (float) $r->qty, $r->satuan, (float) $r->harga_jual, (float) $r->subtotal);
+					$row = array($r->no_so, format_tanggal($r->tanggal), $r->pelanggan_nama, $r->produk_nama, ucfirst($r->jenis_bayar), (float) $r->qty, $r->satuan, (float) $r->harga_jual, (float) $r->diskon, (float) $r->subtotal, (float) $r->ppn_persen, (float) $r->ppn, (float) $r->subtotal + (float) $r->ppn);
 					if ($multi) array_unshift($row, $r->company_kode);
 					$rows[] = $row;
 					$total_omzet += (float) $r->subtotal;
+					$total_ppn   += (float) $r->ppn;
 				}
-				return array('Laporan Penjualan', $periode, $headers, $rows, array('Total Omzet' => format_rupiah($total_omzet)));
+				$judul = array('' => 'Laporan Penjualan', 'ppn' => 'Laporan Penjualan PPN', 'non_ppn' => 'Laporan Penjualan Non PPN');
+				return array($judul[$tipe], $periode, $headers, $rows, array(
+					'Total Omzet (DPP)' => format_rupiah($total_omzet),
+					'Total PPN'         => format_rupiah($total_ppn),
+					'Total + PPN'       => format_rupiah($total_omzet + $total_ppn),
+				));
 
 			case 'pembelian':
 				$this->require_permission('laporan_pembelian', 'view');

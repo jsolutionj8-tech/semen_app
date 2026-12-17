@@ -54,7 +54,7 @@ Sumber kebenaran: [`database/03_penjualan.sql`](../database/03_penjualan.sql). B
 
 | Tabel | Keterangan |
 |-------|------------|
-| `sales_orders` + `sales_order_items` | Order ke pelanggan dari satu gudang sumber. Status: `draft → selesai` (atau `batal`, hanya dari draft). `jenis_bayar` (`tunai`/`kredit`) menentukan apakah piutang dibuat saat diproses. `qty_retur` pada tiap item naik otomatis saat ada retur. |
+| `sales_orders` + `sales_order_items` | Order ke pelanggan dari satu gudang sumber. Status: `draft → selesai` (atau `batal`, hanya dari draft). `jenis_bayar` (`tunai`/`transfer`/`kredit`) menentukan apakah piutang dibuat (kredit) atau kas masuk dicatat (tunai/transfer) saat diproses; untuk transfer, rekening tujuan dari `companies` disalin ke `bank_nama`, `bank_no_rekening`, `bank_atas_nama`. Stok boleh minus saat order diproses. Diskon per baris di `sales_order_items.diskon` (Rupiah); `ppn_persen`, `biaya_lain`, `no_po` di header; total = (Σ qty×harga − Σ diskon) × (1 + ppn%) + biaya_lain (PPN dibulatkan ke rupiah). Omzet laporan = Σ qty×harga − Σ diskon. Approve (hak modul `approval_penjualan`) mengisi `approved_by`/`approved_at`. `qty_retur` pada tiap item naik otomatis saat ada retur. |
 | `piutang_pelanggan` + `pembayaran_piutang` | Satu baris piutang dibuat otomatis saat order **kredit** diproses (`jumlah` = total order, `jatuh_tempo` = +30 hari) — polanya identik dengan `hutang_supplier` di modul Pembelian. Dicicil lewat `pembayaran_piutang`. |
 | `retur_penjualan` + `retur_penjualan_items` | Retur terhadap satu order yang sudah **selesai**, boleh parsial per produk (dibatasi `qty − qty_retur` sisa yang sah). Setiap retur mengembalikan `stok` (+`kartu_stok` tipe masuk) dan, bila order asalnya kredit, mengurangi `jumlah` pada `piutang_pelanggan` terkait. |
 
@@ -133,7 +133,7 @@ Sumber kebenaran: [`database/07_multi_company.sql`](../database/07_multi_company
 
 Tabel detail (`*_items`, `pembayaran_*`) tidak diberi `company_id` — kepemilikannya mengikuti header-nya, dan header selalu diambil lewat query yang sudah di-scope.
 
-**`companies`** — master perusahaan. `kode` (maks. 5 karakter, unik) dipakai sebagai awalan nomor dokumen; `nama` = nama singkat di aplikasi; `nama_lengkap`, `alamat`, `telepon`, `npwp` dipakai di kop invoice/surat jalan dan laporan. Perusahaan tidak bisa dihapus (menjadi pemilik data transaksi), cukup dinonaktifkan.
+**`companies`** — master perusahaan. `kode` (maks. 5 karakter, unik) dipakai sebagai awalan nomor dokumen; `nama` = nama singkat di aplikasi; `nama_lengkap`, `alamat`, `telepon`, `npwp` dipakai di kop invoice/surat jalan dan laporan; `nama_bank`, `no_rekening`, `nama_pemilik_rekening` = rekening bank perusahaan. Perusahaan tidak bisa dihapus (menjadi pemilik data transaksi), cukup dinonaktifkan.
 
 **`user_companies`** — akses user ke perusahaan beserta **role per perusahaan** (`user_id`, `company_id`, `role_id`, unik per pasangan user+PT). Satu staf bisa menjadi Kasir di CV MBI sekaligus Gudang di PT ANS.
 

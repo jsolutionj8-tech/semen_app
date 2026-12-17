@@ -56,15 +56,22 @@
 	var tipeSelect = document.getElementById('tipeSelect');
 	var kategoriSelect = document.getElementById('kategoriSelect');
 
+	// Simpan semua grup kategori, lalu tampilkan hanya grup sesuai tipe.
+	// (Opsi dibangun ulang karena Select2 tidak mengikuti optgroup yang disembunyikan.)
+	var groups = Array.prototype.map.call(kategoriSelect.querySelectorAll('optgroup'), function (og) {
+		return og.cloneNode(true);
+	});
+
 	function sync() {
 		var tipe = tipeSelect.value;
-		kategoriSelect.querySelectorAll('optgroup').forEach(function (og) {
-			var show = og.classList.contains('opt-' + tipe);
-			og.hidden = !show;
-			og.querySelectorAll('option').forEach(function (opt) { opt.disabled = !show; });
+		kategoriSelect.innerHTML = '';
+		groups.forEach(function (og) {
+			if (og.classList.contains('opt-' + tipe)) {
+				kategoriSelect.appendChild(og.cloneNode(true));
+			}
 		});
-		var firstVisible = kategoriSelect.querySelector('optgroup.opt-' + tipe + ' option');
-		if (firstVisible) kategoriSelect.value = firstVisible.value;
+		kategoriSelect.selectedIndex = 0;
+		if (window.jQuery && jQuery.fn.select2) jQuery(kategoriSelect).trigger('change.select2');
 	}
 
 	tipeSelect.addEventListener('change', sync);

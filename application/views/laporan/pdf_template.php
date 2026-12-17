@@ -51,6 +51,6 @@
 	</table>
 	<?php endif; ?>
 
-	<p class="footer-note">Dicetak dari Semen App pada <?= date('d/m/Y H:i') ?>.</p>
+	<p class="footer-note">Dicetak dari Material Management pada <?= date('d/m/Y H:i') ?>.</p>
 </body>
 </html>

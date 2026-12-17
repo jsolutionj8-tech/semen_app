@@ -1,6 +1,6 @@
 <div class="page-header">
 	<div>
-		<h4><?= $so ? 'Edit Order Penjualan' : 'Buat Order Penjualan' ?></h4>
+		<h4><?= !empty($so->id) ? 'Edit Order Penjualan' : 'Buat Order Penjualan' ?></h4>
 	</div>
 </div>
 
@@ -34,10 +34,41 @@
 				<div class="col-md-4">
 					<label class="form-label">Jenis Bayar</label>
 					<?php $jb = $so->jenis_bayar ?? 'tunai'; ?>
-					<select name="jenis_bayar" class="form-select" required>
+					<select name="jenis_bayar" id="jenisBayar" class="form-select" required>
 						<option value="tunai" <?= $jb === 'tunai' ? 'selected' : '' ?>>Tunai</option>
+						<option value="transfer" <?= $jb === 'transfer' ? 'selected' : '' ?>>Transfer</option>
 						<option value="kredit" <?= $jb === 'kredit' ? 'selected' : '' ?>>Kredit / Tempo</option>
 					</select>
+				</div>
+				<div class="col-12" id="rekeningBox"<?= $jb === 'transfer' ? '' : ' hidden' ?>>
+					<?php if ($rekening): ?>
+					<div class="border rounded p-3 bg-light">
+						<div class="small text-muted mb-2"><i class="bi bi-bank"></i> Rekening tujuan transfer (dari Master Perusahaan)</div>
+						<div class="row g-3">
+							<div class="col-md-4">
+								<label class="form-label">Nama Bank</label>
+								<input type="text" class="form-control" value="<?= html_escape($rekening->nama_bank) ?>" readonly>
+							</div>
+							<div class="col-md-4">
+								<label class="form-label">No. Rekening Tujuan</label>
+								<input type="text" class="form-control" value="<?= html_escape($rekening->no_rekening) ?>" readonly>
+							</div>
+							<div class="col-md-4">
+								<label class="form-label">Nama Pemilik Rekening</label>
+								<input type="text" class="form-control" value="<?= html_escape($rekening->nama_pemilik_rekening) ?>" readonly>
+							</div>
+						</div>
+					</div>
+					<?php else: ?>
+					<div class="alert alert-warning mb-0">
+						<i class="bi bi-exclamation-triangle"></i> Rekening bank perusahaan <strong><?= html_escape($current_user['company_nama']) ?></strong> belum diisi.
+						Isi dulu Nama Bank dan No. Rekening di <strong>Pengguna &amp; Hak Akses &rarr; Master Perusahaan</strong> sebelum memakai jenis bayar Transfer.
+					</div>
+					<?php endif; ?>
+				</div>
+				<div class="col-md-4">
+					<label class="form-label">No. PO Pelanggan <span class="text-muted small">(opsional)</span></label>
+					<input type="text" name="no_po" class="form-control" maxlength="50" value="<?= html_escape($so->no_po ?? '') ?>">
 				</div>
 				<div class="col-md-4">
 					<label class="form-label">Armada Pengiriman <span class="text-muted small">(opsional)</span></label>
@@ -62,7 +93,8 @@
 							<th style="min-width:220px;">Produk</th>
 							<th style="width:120px;">Qty</th>
 							<th style="width:160px;">Harga Jual</th>
-							<th style="width:160px;" class="text-end">Subtotal</th>
+							<th style="width:150px;">Diskon (Rp)</th>
+							<th style="width:160px;" class="text-end">Total Harga</th>
 							<th style="width:40px;"></th>
 						</tr>
 					</thead>
@@ -79,6 +111,7 @@
 							</td>
 							<td><input type="number" min="1" name="qty[]" class="form-control qty-input" value="<?= (int) $item->qty ?>" required></td>
 							<td><input type="number" min="0" step="0.01" name="harga_jual[]" class="form-control harga-input" value="<?= $item->harga_jual ?>" required></td>
+							<td><input type="number" min="0" step="0.01" name="diskon[]" class="form-control diskon-input" value="<?= (float) ($item->diskon ?? 0) ?>"></td>
 							<td class="text-end subtotal-cell">&mdash;</td>
 							<td><button type="button" class="btn btn-sm btn-outline-danger remove-row"><i class="bi bi-x-lg"></i></button></td>
 						</tr>
@@ -87,7 +120,30 @@
 				</table>
 			</div>
 			<button type="button" class="btn btn-sm btn-outline-secondary mb-3" id="addRow"><i class="bi bi-plus-lg"></i> Tambah Item</button>
-			<div class="text-end mb-4"><strong>Total: <span id="grandTotal">Rp 0</span></strong></div>
+			<div class="row justify-content-end mb-4">
+				<div class="col-md-5 col-lg-4">
+					<table class="table table-sm mb-0">
+						<tr><td>Sub Total</td><td class="text-end" id="sumSubtotal">Rp 0</td></tr>
+						<tr><td>Diskon</td><td class="text-end" id="sumDiskon">Rp 0</td></tr>
+						<tr>
+							<td class="align-middle">
+								<div class="d-flex align-items-center gap-2">PPN
+									<div class="input-group input-group-sm" style="width:95px;">
+										<input type="number" min="0" max="100" step="0.01" name="ppn_persen" id="ppnPersen" class="form-control" value="<?= (float) ($so->ppn_persen ?? 0) ?>">
+										<span class="input-group-text">%</span>
+									</div>
+								</div>
+							</td>
+							<td class="text-end align-middle" id="sumPpn">Rp 0</td>
+						</tr>
+						<tr>
+							<td class="align-middle">Biaya Lain-lain</td>
+							<td><input type="number" min="0" step="0.01" name="biaya_lain" id="biayaLain" class="form-control form-control-sm text-end" value="<?= (float) ($so->biaya_lain ?? 0) ?>"></td>
+						</tr>
+						<tr class="fw-bold"><td>Total</td><td class="text-end" id="grandTotal">Rp 0</td></tr>
+					</table>
+				</div>
+			</div>
 
 			<div>
 				<button type="submit" class="btn btn-accent">Simpan</button>
@@ -109,6 +165,7 @@
 		</td>
 		<td><input type="number" min="1" name="qty[]" class="form-control qty-input" value="1" required></td>
 		<td><input type="number" min="0" step="0.01" name="harga_jual[]" class="form-control harga-input" value="0" required></td>
+		<td><input type="number" min="0" step="0.01" name="diskon[]" class="form-control diskon-input" value="0"></td>
 		<td class="text-end subtotal-cell">&mdash;</td>
 		<td><button type="button" class="btn btn-sm btn-outline-danger remove-row"><i class="bi bi-x-lg"></i></button></td>
 	</tr>
@@ -124,16 +181,25 @@
 	}
 
 	function recalc() {
-		var grand = 0;
+		var subtotal = 0, diskon = 0;
 		body.querySelectorAll('.item-row').forEach(function (row) {
 			var qty   = parseFloat(row.querySelector('.qty-input').value) || 0;
 			var harga = parseFloat(row.querySelector('.harga-input').value) || 0;
-			var sub   = qty * harga;
-			row.querySelector('.subtotal-cell').textContent = formatRupiah(sub);
-			grand += sub;
+			var disk  = parseFloat(row.querySelector('.diskon-input').value) || 0;
+			row.querySelector('.subtotal-cell').textContent = formatRupiah(qty * harga - disk);
+			subtotal += qty * harga;
+			diskon   += disk;
 		});
-		document.getElementById('grandTotal').textContent = formatRupiah(grand);
+		var dpp   = subtotal - diskon;
+		var ppn   = Math.round(dpp * (parseFloat(document.getElementById('ppnPersen').value) || 0) / 100);
+		var biaya = parseFloat(document.getElementById('biayaLain').value) || 0;
+		document.getElementById('sumSubtotal').textContent = formatRupiah(subtotal);
+		document.getElementById('sumDiskon').textContent   = formatRupiah(diskon);
+		document.getElementById('sumPpn').textContent      = formatRupiah(ppn);
+		document.getElementById('grandTotal').textContent  = formatRupiah(dpp + ppn + biaya);
 	}
+	document.getElementById('ppnPersen').addEventListener('input', recalc);
+	document.getElementById('biayaLain').addEventListener('input', recalc);
 
 	body.addEventListener('change', function (e) {
 		if (e.target.classList.contains('produk-select')) {
@@ -161,6 +227,11 @@
 		var clone = tpl.content.cloneNode(true);
 		body.appendChild(clone);
 		recalc();
+	});
+
+	var jenisBayar = document.getElementById('jenisBayar');
+	jenisBayar.addEventListener('change', function () {
+		document.getElementById('rekeningBox').hidden = jenisBayar.value !== 'transfer';
 	});
 
 	if (!body.querySelector('.item-row')) {

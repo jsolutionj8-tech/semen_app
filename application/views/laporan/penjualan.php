@@ -1,7 +1,16 @@
+<?php
+	$judul_tipe = array('' => 'Laporan Penjualan', 'ppn' => 'Laporan Penjualan PPN', 'non_ppn' => 'Laporan Penjualan Non PPN');
+	$tipe_url = function ($t) {
+		$q = $this->input->get();
+		$q = is_array($q) ? $q : array();
+		if ($t === '') unset($q['tipe']); else $q['tipe'] = $t;
+		return site_url('laporan/penjualan') . ($q ? '?' . http_build_query($q) : '');
+	};
+?>
 <div class="page-header">
 	<div>
-		<h4>Laporan Penjualan</h4>
-		<div class="text-muted">Rekap transaksi penjualan (order selesai) per periode, pelanggan, dan produk.</div>
+		<h4><?= $judul_tipe[$tipe] ?></h4>
+		<div class="text-muted">Rekap transaksi penjualan (order selesai) per periode, pelanggan, dan produk.<?= $tipe === 'ppn' ? ' Hanya order dengan PPN.' : ($tipe === 'non_ppn' ? ' Hanya order tanpa PPN.' : '') ?></div>
 	</div>
 	<div class="d-flex gap-2">
 		<a class="btn btn-outline-secondary" href="<?= site_url('laporan/export-excel/penjualan?' . http_build_query($this->input->get())) ?>"><i class="bi bi-file-earmark-excel"></i> Excel</a>
@@ -11,9 +20,16 @@
 
 <?php $this->load->view('laporan/_scope_info'); ?>
 
+<ul class="nav nav-pills mb-3">
+	<li class="nav-item"><a class="nav-link<?= $tipe === '' ? ' active' : '' ?>" href="<?= $tipe_url('') ?>">Semua</a></li>
+	<li class="nav-item"><a class="nav-link<?= $tipe === 'ppn' ? ' active' : '' ?>" href="<?= $tipe_url('ppn') ?>"><i class="bi bi-receipt-cutoff"></i> Penjualan PPN</a></li>
+	<li class="nav-item"><a class="nav-link<?= $tipe === 'non_ppn' ? ' active' : '' ?>" href="<?= $tipe_url('non_ppn') ?>"><i class="bi bi-receipt"></i> Penjualan Non PPN</a></li>
+</ul>
+
 <div class="card mb-4">
 	<div class="card-body">
 		<form method="get" class="row g-2">
+			<?php if ($tipe !== ''): ?><input type="hidden" name="tipe" value="<?= html_escape($tipe) ?>"><?php endif; ?>
 			<div class="col-sm-2">
 				<input type="date" name="dari" class="form-control" value="<?= html_escape($dari) ?>" title="Dari tanggal">
 			</div>
@@ -50,10 +66,30 @@
 			<div class="stat-icon" style="background:#e8710a;"><i class="bi bi-cash-coin"></i></div>
 			<div>
 				<div class="stat-value"><?= format_rupiah($total_omzet) ?></div>
-				<div class="stat-label">Total Omzet (filter aktif)</div>
+				<div class="stat-label">Total Omzet / DPP (filter aktif)</div>
 			</div>
 		</div>
 	</div>
+	<?php if ($tipe !== 'non_ppn'): ?>
+	<div class="col-sm-6 col-xl-4">
+		<div class="stat-card">
+			<div class="stat-icon" style="background:#7c3aed;"><i class="bi bi-percent"></i></div>
+			<div>
+				<div class="stat-value"><?= format_rupiah($total_ppn) ?></div>
+				<div class="stat-label">Total PPN</div>
+			</div>
+		</div>
+	</div>
+	<div class="col-sm-6 col-xl-4">
+		<div class="stat-card">
+			<div class="stat-icon" style="background:#1c2b39;"><i class="bi bi-calculator"></i></div>
+			<div>
+				<div class="stat-value"><?= format_rupiah($total_omzet + $total_ppn) ?></div>
+				<div class="stat-label">Total + PPN</div>
+			</div>
+		</div>
+	</div>
+	<?php endif; ?>
 	<div class="col-sm-6 col-xl-4">
 		<div class="stat-card">
 			<div class="stat-icon" style="background:#2c6fd1;"><i class="bi bi-box-seam"></i></div>
@@ -141,12 +177,13 @@
 				<thead>
 					<tr>
 <?php if ($is_konsolidasi): ?><th>PT</th><?php endif; ?><th>No. SO</th><th>Tanggal</th><th>Pelanggan</th><th>Produk</th><th>Jenis Bayar</th>
-						<th class="text-end">Qty</th><th class="text-end">Harga Jual</th><th class="text-end">Subtotal</th>
+						<th class="text-end">Qty</th><th class="text-end">Harga Jual</th><th class="text-end">Diskon</th><th class="text-end">Subtotal (DPP)</th>
+						<?php if ($tipe !== 'non_ppn'): ?><th class="text-end">PPN</th><th class="text-end">Total + PPN</th><?php endif; ?>
 					</tr>
 				</thead>
 				<tbody>
 				<?php if (empty($detail)): ?>
-					<tr><td colspan="<?= 8 + (int) $is_konsolidasi ?>" class="text-center text-muted py-4">Tidak ada transaksi penjualan pada periode ini.</td></tr>
+					<tr><td colspan="<?= 9 + (int) $is_konsolidasi + ($tipe !== 'non_ppn' ? 2 : 0) ?>" class="text-center text-muted py-4">Tidak ada transaksi penjualan pada periode ini.</td></tr>
 				<?php else: foreach ($detail as $row): ?>
 					<tr>
 						<?php if ($is_konsolidasi): ?><td><span class="badge bg-secondary-subtle text-secondary"><?= html_escape($row->company_kode) ?></span></td><?php endif; ?>
@@ -157,7 +194,12 @@
 						<td class="text-capitalize"><?= html_escape($row->jenis_bayar) ?></td>
 						<td class="text-end"><?= (int) $row->qty ?> <?= html_escape($row->satuan) ?></td>
 						<td class="text-end"><?= format_rupiah($row->harga_jual) ?></td>
+						<td class="text-end"><?= (float) $row->diskon ? format_rupiah($row->diskon) : '-' ?></td>
 						<td class="text-end"><?= format_rupiah($row->subtotal) ?></td>
+						<?php if ($tipe !== 'non_ppn'): ?>
+						<td class="text-end"><?= (float) $row->ppn ? format_rupiah($row->ppn) . ' <span class="text-muted small">(' . rtrim(rtrim(number_format($row->ppn_persen, 2, ',', ''), '0'), ',') . '%)</span>' : '-' ?></td>
+						<td class="text-end"><?= format_rupiah($row->subtotal + $row->ppn) ?></td>
+						<?php endif; ?>
 					</tr>
 				<?php endforeach; endif; ?>
 				</tbody>

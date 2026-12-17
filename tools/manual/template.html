@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Manual Book — Semen App</title>
+<title>Manual Book — Material Management</title>
 <style>
 :root{--nav:#1c2b39;--nav-text:#b7c5d3;--accent:#e8710a;--bg:#f4f6f9;--line:#e6e9ee;--text:#1f2933;--muted:#5f6b7a;--note:#fff7ed;--tip:#eef6ff}
 *{box-sizing:border-box}
@@ -53,12 +53,12 @@ ol.steps>li,ul>li{margin:3px 0}
 <body>
 <nav class="toc" id="toc">
 	<div class="brand">Manual Book</div>
-	<div class="sub">Semen App — Sistem Distribusi Semen &amp; Bahan Bangunan</div>
+	<div class="sub">Material Management — Sistem Distribusi Semen &amp; Bahan Bangunan</div>
 	<ol id="tocList"></ol>
 </nav>
 <main>
 <header class="cover">
-	<h1>Manual Book Semen App</h1>
+	<h1>Manual Book Material Management</h1>
 	<p>Panduan penggunaan seluruh menu aplikasi, langkah demi langkah, untuk semua pengguna.</p>
 	<p>Versi dokumen: {{TANGGAL}} &nbsp;·&nbsp; Gunakan <kbd>Ctrl</kbd> + <kbd>P</kbd> untuk mencetak atau menyimpan sebagai PDF.</p>
 </header>
@@ -66,16 +66,18 @@ ol.steps>li,ul>li{margin:3px 0}
 <!-- ============================================================ -->
 <section id="pendahuluan">
 	<h2>Pendahuluan</h2>
-	<p>Semen App dipakai untuk mencatat seluruh kegiatan distribusi: data master (produk, gudang, pelanggan, supplier, armada), pembelian ke supplier, penjualan ke pelanggan, persediaan di gudang, kas, sampai laporan keuangan.</p>
+	<p>Material Management dipakai untuk mencatat seluruh kegiatan distribusi: data master (produk, gudang, pelanggan, supplier, armada), pembelian ke supplier, penjualan ke pelanggan, persediaan di gudang, kas, sampai laporan keuangan.</p>
 	<p>Aplikasi dipakai bersama oleh beberapa perusahaan dalam satu grup: <b>CV MBI, PT ANS, PT LIA, dan PAL JAYA</b>. Transaksi, stok, dan kas setiap perusahaan tercatat terpisah.</p>
 
 	<h3>Alur kerja utama</h3>
 	<h4>Pembelian</h4>
 	<div class="flow"><span>Purchase Order</span><i>→</i><span>Kirim ke Supplier</span><i>→</i><span>Penerimaan Barang</span><i>→</i><span>Stok bertambah</span><i>→</i><span>Hutang Supplier</span><i>→</i><span>Pembayaran (Kas Keluar)</span></div>
 	<h4>Penjualan</h4>
-	<div class="flow"><span>Order Penjualan</span><i>→</i><span>Proses Order</span><i>→</i><span>Stok berkurang</span><i>→</i><span>Tunai: Kas Masuk / Kredit: Piutang</span><i>→</i><span>Cetak Invoice &amp; Surat Jalan</span></div>
+	<div class="flow"><span>Order Penjualan (Draft)</span><i>→</i><span>Cetak Invoice</span><i>→</i><span>Approve</span><i>→</i><span>Stok berkurang</span><i>→</i><span>Tunai/Transfer: Kas Masuk · Kredit: Piutang</span><i>→</i><span>Cetak Surat Jalan</span></div>
 	<h4>Antar perusahaan</h4>
 	<div class="flow"><span>Transfer Antar PT</span><i>→</i><span>Stok pindah kepemilikan</span><i>→</i><span>Piutang (pengirim) &amp; Hutang (penerima)</span><i>→</i><span>Pelunasan</span></div>
+
+	<div class="box tip"><b>Pilihan dropdown bisa diketik.</b>Semua pilihan (pelanggan, produk, gudang, dll.) memakai kotak pilihan yang bisa dicari: klik lalu ketik sebagian nama untuk menyaring daftar.</div>
 
 	<h3>Pola tombol yang sama di semua halaman</h3>
 	<table>
@@ -268,21 +270,23 @@ ol.steps>li,ul>li{margin:3px 0}
 	<ol class="steps">
 		<li>Klik <span class="btn">+ Buat Order</span>.</li>
 		<li>Isi <b>Tanggal</b>, pilih <b>Pelanggan</b> dan <b>Gudang Sumber</b> (gudang asal barang).</li>
-		<li>Pilih <b>Jenis Bayar</b>: <b>Tunai</b> atau <b>Kredit/Tempo</b>.</li>
-		<li>Pilih <b>Armada Pengiriman</b> (opsional).</li>
-		<li>Tambahkan baris produk dan isi <b>Qty</b>. <b>Harga Jual</b> otomatis terisi dari master produk dan bisa diubah.</li>
+		<li>Pilih <b>Jenis Bayar</b>: <b>Tunai</b>, <b>Transfer</b>, atau <b>Kredit/Tempo</b>. Jika memilih <b>Transfer</b>, rekening tujuan (Nama Bank, No. Rekening, Nama Pemilik) tampil otomatis dari Master Perusahaan dan tidak perlu diketik.</li>
+		<li>Isi <b>No. PO Pelanggan</b> dan pilih <b>Armada Pengiriman</b> (keduanya opsional).</li>
+		<li>Tambahkan baris produk dan isi <b>Qty</b>. <b>Harga Jual</b> otomatis terisi dari master produk dan bisa diubah. Isi <b>Diskon (Rp)</b> per baris bila ada; <b>Total Harga</b> = Qty × Harga − Diskon.</li>
+		<li>Di bawah tabel, isi <b>PPN (%)</b> bila order kena PPN (bawaan 0) dan <b>Biaya Lain-lain</b> bila ada (mis. ongkos kirim). Ringkasan Sub Total, Diskon, PPN, Biaya Lain-lain, dan Total dihitung otomatis.</li>
 		<li>Klik <span class="btn">Simpan</span>. Order tersimpan dengan status <span class="status">Draft</span>.</li>
 	</ol>
 	<figure><img data-shot="so-form" alt="Form order penjualan"><figcaption>Form Order Penjualan</figcaption></figure>
-	<h4>Memproses order</h4>
-	<p>Buka detail order lalu klik <span class="btn">Proses Order</span>. Stok gudang sumber langsung berkurang. Jika stok tidak cukup, sistem menolak dan menyebutkan produk serta jumlah kekurangannya. Dalam kondisi ini tidak ada data yang berubah.</p>
+	<h4>Approval order</h4>
+	<p>Order Draft harus di-approve oleh user yang punya hak <b>Approval Penjualan</b> (bawaan: Owner &amp; Admin). Buka menu <b>Penjualan → Approval Penjualan</b> untuk melihat semua order yang menunggu, lalu klik <span class="btn">Approve</span>. Tombol yang sama juga ada di halaman detail order. Saat di-approve, stok gudang sumber langsung berkurang dan order terkunci (tidak bisa diubah). <b>Stok boleh minus:</b> jika stok tidak cukup, order tetap di-approve dan muncul peringatan berisi produk serta saldo stok yang menjadi minus. Segera terima barang atau lakukan mutasi stok untuk menutup kekurangannya.</p>
 	<ul>
 		<li>Order <b>Tunai</b>: langsung berstatus <span class="status">Selesai</span> dan tercatat sebagai <b>Kas Masuk</b>.</li>
-		<li>Order <b>Kredit</b>: otomatis membuat <b>Piutang Pelanggan</b> sebesar total order, dengan jatuh tempo 30 hari.</li>
+		<li>Order <b>Transfer</b>: langsung berstatus <span class="status">Selesai</span> dan tercatat sebagai <b>Kas Masuk</b> kategori "Penjualan Transfer". Rekening tujuan tercetak di invoice.</li>
+		<li>Order <b>Kredit</b>: otomatis membuat <b>Piutang Pelanggan</b> sebesar total order (termasuk PPN dan biaya lain-lain), dengan jatuh tempo 30 hari.</li>
 	</ul>
 	<figure><img data-shot="so-view" alt="Detail order penjualan"><figcaption>Detail Order Penjualan</figcaption></figure>
 	<h4>Mencetak Invoice &amp; Surat Jalan</h4>
-	<p>Pada order yang sudah selesai, klik <span class="btn">Cetak Invoice</span> atau <span class="btn">Cetak Surat Jalan</span>. Halaman cetak terbuka di tab baru. Tekan <kbd>Ctrl</kbd> + <kbd>P</kbd> untuk mencetak, atau pilih "Simpan sebagai PDF". Kop dokumen memakai data perusahaan dari Master Perusahaan.</p>
+	<p><span class="btn">Cetak Invoice</span> (Faktur Penjualan) sudah bisa dicetak sejak order masih Draft. <span class="btn">Cetak Surat Jalan</span> baru muncul setelah order di-approve; saat diklik muncul popup untuk memilih <b>Kirim ke Proyek</b> (isi alamat proyek, awalnya alamat pelanggan) atau <b>Ambil di Gudang</b> (pelanggan mengambil sendiri; kolom no. polisi &amp; pengemudi pengambil diisi tangan). Faktur memuat kode barang, diskon, PPN, biaya lain-lain, total terbilang, No. PO pelanggan, dan rekening tujuan transfer dari Master Perusahaan. Halaman cetak terbuka di tab baru. Tekan <kbd>Ctrl</kbd> + <kbd>P</kbd> untuk mencetak, atau pilih "Simpan sebagai PDF". Kop dokumen memakai data perusahaan dari Master Perusahaan.</p>
 	<figure><img data-shot="invoice" alt="Cetak invoice"><figcaption>Invoice</figcaption></figure>
 	<figure><img data-shot="suratjalan" alt="Cetak surat jalan"><figcaption>Surat Jalan</figcaption></figure>
 
@@ -377,7 +381,7 @@ ol.steps>li,ul>li{margin:3px 0}
 	<ul>
 		<li><b>Tercatat otomatis</b> (tidak perlu diinput):
 			<ul>
-				<li>penjualan tunai,</li>
+				<li>penjualan tunai dan transfer,</li>
 				<li>pembayaran piutang pelanggan,</li>
 				<li>pembayaran hutang supplier,</li>
 				<li>pelunasan hutang/piutang antar PT.</li>
@@ -420,6 +424,7 @@ ol.steps>li,ul>li{margin:3px 0}
 
 	<h3 id="lap-penjualan">Laporan Penjualan</h3>
 	<span class="path">Menu: Laporan → Penjualan</span>
+	<p>Ada dua tipe laporan lewat tombol di atas filter: <b>Penjualan PPN</b> (hanya order dengan PPN &gt; 0%) dan <b>Penjualan Non PPN</b> (order tanpa PPN), selain <b>Semua</b>. Laporan menampilkan Omzet/DPP, Total PPN, dan Total + PPN; ekspor Excel/PDF mengikuti tipe yang sedang dipilih.</p>
 	<p>Filter: periode, Pelanggan, dan Produk. Isi laporan:</p>
 	<ul>
 		<li>total omzet, total qty, dan jumlah pelanggan,</li>
@@ -469,6 +474,7 @@ ol.steps>li,ul>li{margin:3px 0}
 		<li><b>Kode</b>: maksimal 5 huruf, dipakai sebagai awalan nomor dokumen.</li>
 		<li><b>Nama Singkat</b>: tampil di menu.</li>
 		<li>Nama Lengkap, Alamat, Telepon, Email, dan NPWP: tercetak di kop invoice, surat jalan, dan laporan.</li>
+		<li><b>Rekening Bank</b>: Nama Bank, No. Rekening, dan Nama Pemilik Rekening (atas nama).</li>
 	</ul>
 	<p>Perusahaan tidak bisa dihapus. Gunakan saklar <b>Aktif</b> untuk menonaktifkannya. Perubahan kode hanya berlaku untuk dokumen baru.</p>
 	<figure><img data-shot="company" alt="Daftar perusahaan"><figcaption>Daftar perusahaan</figcaption></figure>
@@ -521,7 +527,9 @@ ol.steps>li,ul>li{margin:3px 0}
 		<tr><th style="width:40%">Masalah</th><th>Penyebab &amp; solusi</th></tr>
 		<tr><td>Menu atau tombol tidak muncul</td><td>Role Anda tidak punya hak akses ke menu atau tombol tersebut. Minta Owner/Admin mengatur Hak Akses role Anda.</td></tr>
 		<tr><td>Data tidak ditemukan padahal sudah diinput</td><td>Periksa perusahaan aktif di kanan atas. Transaksi tercatat per perusahaan.</td></tr>
-		<tr><td>Order tidak bisa diproses karena stok kurang</td><td>Stok di gudang sumber milik perusahaan aktif tidak cukup. Terima barang dari PO, lakukan Mutasi Stok dari gudang lain, atau Transfer Antar PT dari perusahaan lain.</td></tr>
+		<tr><td>Muncul peringatan "stok menjadi minus" setelah memproses order</td><td>Order tetap tersimpan, tetapi stok di gudang sumber kurang. Tutup kekurangannya dengan menerima barang dari PO, Mutasi Stok dari gudang lain, atau Transfer Antar PT.</td></tr>
+		<tr><td>Jenis bayar Transfer tidak bisa disimpan</td><td>Rekening bank perusahaan aktif belum diisi. Minta Super Admin mengisinya di Master Perusahaan.</td></tr>
+		<tr><td>Tombol Approve atau Cetak Surat Jalan tidak ada</td><td>Approve hanya untuk role yang punya hak Approval Penjualan. Surat jalan baru bisa dicetak setelah order di-approve. Menu baru muncul setelah login ulang.</td></tr>
 		<tr><td>Tombol Terima Barang tidak ada</td><td>PO masih berstatus Draft. Klik <span class="btn">Kirim ke Supplier</span> lebih dulu.</td></tr>
 		<tr><td>PO, Order, atau Mutasi tidak bisa diedit</td><td>Dokumen yang sudah dikirim atau diproses terkunci. Hanya dokumen berstatus Draft yang bisa diubah.</td></tr>
 		<tr><td>Transaksi kas tidak bisa dihapus</td><td>Hanya transaksi manual yang paling akhir yang bisa dihapus. Transaksi otomatis tidak bisa dihapus dari menu Kas.</td></tr>

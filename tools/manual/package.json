@@ -1,7 +1,7 @@
 {
   "name": "semen-app-manual",
   "private": true,
-  "description": "Pembuat Manual Book Semen App (screenshot + build HTML)",
+  "description": "Pembuat Manual Book Material Management (screenshot + build HTML)",
   "scripts": {
     "capture": "node capture.js",
     "build": "node build.js"

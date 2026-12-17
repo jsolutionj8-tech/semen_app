@@ -20,6 +20,7 @@
 		.signatures{display:flex; justify-content:space-between; gap:2rem; margin-top:3rem; text-align:center;}
 		.signatures div{flex:1; font-size:.82rem;}
 		.sign-space{height:60px;}
+		.tujuan-badge{display:inline-block; margin:.2rem 0 .3rem; padding:.1rem .6rem; border:2px solid #1c2b39; font-weight:bold; font-size:.75rem; letter-spacing:.05em;}
 		.print-bar{margin-top:1.5rem;}
 		@media print { .print-bar{display:none;} body{margin:0;} }
 	</style>
@@ -36,6 +37,7 @@
 		</div>
 		<div class="doc-meta">
 			<h1>SURAT JALAN</h1>
+			<div class="tujuan-badge"><?= $tujuan === 'gudang' ? 'AMBIL DI GUDANG' : 'KIRIM KE PROYEK' ?></div>
 			<div><?= html_escape($so->no_so) ?></div>
 			<div><?= format_tanggal($so->tanggal) ?></div>
 		</div>
@@ -45,17 +47,32 @@
 		<div>
 			<b>Kepada</b>
 			<?= html_escape($so->pelanggan_nama) ?><br>
-			<?= nl2br(html_escape($so->pelanggan_alamat)) ?><br>
+			<?php if ($so->pelanggan_cp): ?>Penerima: <?= html_escape($so->pelanggan_cp) ?><br><?php endif; ?>
 			<?= html_escape($so->pelanggan_telepon) ?>
+		</div>
+		<?php if ($tujuan === 'proyek'): ?>
+		<div>
+			<b>Dikirim Ke Proyek</b>
+			<?= nl2br(html_escape($alamat_proyek)) ?>
 		</div>
 		<div>
 			<b>Dikirim Dari</b>
 			<?= html_escape($so->gudang_nama) ?><br>
 			<?= nl2br(html_escape($so->gudang_alamat)) ?>
 		</div>
+		<?php else: ?>
 		<div>
-			<b>Armada</b>
-			<?php if (!empty($so->nama_kendaraan)): ?>
+			<b>Diambil Di Gudang</b>
+			<?= html_escape($so->gudang_nama) ?><br>
+			<?= nl2br(html_escape($so->gudang_alamat)) ?>
+		</div>
+		<?php endif; ?>
+		<div>
+			<b><?= $tujuan === 'gudang' ? 'Kendaraan Pengambil' : 'Armada' ?></b>
+			<?php if ($tujuan === 'gudang'): ?>
+			No. Polisi: ....................<br>
+			Pengemudi: ....................
+			<?php elseif (!empty($so->nama_kendaraan)): ?>
 			<?= html_escape($so->nama_kendaraan) ?> &mdash; <?= html_escape($so->plat_nomor) ?><br>
 			Sopir: <?= html_escape($so->nama_sopir) ?>
 			<?php else: ?>
@@ -80,7 +97,7 @@
 
 	<div class="signatures">
 		<div>Pengirim<div class="sign-space"></div>( &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; )</div>
-		<div>Sopir<div class="sign-space"></div>( &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; )</div>
+		<div><?= $tujuan === 'gudang' ? 'Pengambil' : 'Sopir' ?><div class="sign-space"></div>( &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; )</div>
 		<div>Penerima<div class="sign-space"></div>( &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; )</div>
 	</div>
 

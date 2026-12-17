@@ -39,11 +39,13 @@ class SalesOrder_model extends MY_Model {
 
 	public function get_with_relations($id)
 	{
-		$this->db->select('sales_orders.*, pelanggan.nama AS pelanggan_nama, pelanggan.alamat AS pelanggan_alamat, pelanggan.telepon AS pelanggan_telepon, gudang.nama AS gudang_nama, gudang.alamat AS gudang_alamat, armada.nama_kendaraan, armada.plat_nomor, armada.nama_sopir')
+		$this->db->select('sales_orders.*, pelanggan.nama AS pelanggan_nama, pelanggan.alamat AS pelanggan_alamat, pelanggan.telepon AS pelanggan_telepon, pelanggan.contact_person AS pelanggan_cp, gudang.nama AS gudang_nama, gudang.alamat AS gudang_alamat, armada.nama_kendaraan, armada.plat_nomor, armada.nama_sopir, pembuat.full_name AS dibuat_oleh, penyetuju.full_name AS diapprove_oleh')
 				  ->from('sales_orders')
 				  ->join('pelanggan', 'pelanggan.id = sales_orders.pelanggan_id')
 				  ->join('gudang', 'gudang.id = sales_orders.gudang_id')
 				  ->join('armada', 'armada.id = sales_orders.armada_id', 'left')
+				  ->join('users pembuat', 'pembuat.id = sales_orders.created_by', 'left')
+				  ->join('users penyetuju', 'penyetuju.id = sales_orders.approved_by', 'left')
 				  ->where('sales_orders.id', $id);
 		$this->scope('sales_orders');
 
@@ -52,7 +54,7 @@ class SalesOrder_model extends MY_Model {
 
 	public function get_items($so_id)
 	{
-		return $this->db->select('sales_order_items.*, produk.nama AS produk_nama, produk.satuan')
+		return $this->db->select('sales_order_items.*, produk.kode AS produk_kode, produk.nama AS produk_nama, produk.satuan')
 						  ->from('sales_order_items')
 						  ->join('produk', 'produk.id = sales_order_items.produk_id')
 						  ->where('so_id', $so_id)
@@ -76,6 +78,7 @@ class SalesOrder_model extends MY_Model {
 				'produk_id'  => $item['produk_id'],
 				'qty'        => $item['qty'],
 				'harga_jual' => $item['harga_jual'],
+				'diskon'     => $item['diskon'],
 			));
 		}
 
@@ -95,6 +98,7 @@ class SalesOrder_model extends MY_Model {
 				'produk_id'  => $item['produk_id'],
 				'qty'        => $item['qty'],
 				'harga_jual' => $item['harga_jual'],
+				'diskon'     => $item['diskon'],
 			));
 		}
 
@@ -102,13 +106,41 @@ class SalesOrder_model extends MY_Model {
 		return $this->db->trans_status();
 	}
 
+	/** Total akhir order (setelah diskon, + PPN, + biaya lain-lain). */
 	public function total($so_id)
 	{
-		$row = $this->db->select('SUM(qty * harga_jual) AS total', FALSE)
+		return $this->rincian($so_id)['total'];
+	}
+
+	/**
+	 * Rincian nilai order:
+	 *   subtotal (qty x harga) - diskon = dpp; ppn = dpp x ppn_persen;
+	 *   total = dpp + ppn + biaya_lain.
+	 */
+	public function rincian($so_id)
+	{
+		$row = $this->db->select('SUM(qty * harga_jual) AS subtotal, SUM(diskon) AS diskon', FALSE)
 						  ->where('so_id', $so_id)
 						  ->get('sales_order_items')
 						  ->row();
-		return $row ? (float) $row->total : 0;
+		$so = $this->db->select('ppn_persen, biaya_lain')->where('id', $so_id)->get($this->table)->row();
+
+		$subtotal   = $row ? (float) $row->subtotal : 0;
+		$diskon     = $row ? (float) $row->diskon : 0;
+		$dpp        = $subtotal - $diskon;
+		$ppn_persen = $so ? (float) $so->ppn_persen : 0;
+		$ppn        = round($dpp * $ppn_persen / 100);
+		$biaya_lain = $so ? (float) $so->biaya_lain : 0;
+
+		return array(
+			'subtotal'   => $subtotal,
+			'diskon'     => $diskon,
+			'dpp'        => $dpp,
+			'ppn_persen' => $ppn_persen,
+			'ppn'        => $ppn,
+			'biaya_lain' => $biaya_lain,
+			'total'      => $dpp + $ppn + $biaya_lain,
+		);
 	}
 
 	/**
@@ -140,10 +172,10 @@ class SalesOrder_model extends MY_Model {
 	}
 
 	/**
-	 * Proses SO: kurangi stok, catat kartu_stok keluar, buat piutang bila
-	 * kredit (atau catat kas masuk bila tunai), tandai status selesai.
-	 * Semua dalam satu transaksi. Panggil cek_kecukupan_stok() lebih
-	 * dulu di controller.
+	 * Proses (approve) SO: kurangi stok, catat kartu_stok keluar, buat piutang bila
+	 * kredit (atau catat kas masuk bila tunai/transfer), tandai status
+	 * selesai. Semua dalam satu transaksi. Stok boleh menjadi minus;
+	 * cek_kecukupan_stok() hanya dipakai controller untuk peringatan.
 	 */
 	public function proses($so, $created_by = null)
 	{
@@ -160,8 +192,10 @@ class SalesOrder_model extends MY_Model {
 		}
 
 		$this->db->where('id', $so->id)->update($this->table, array(
-			'status'     => 'selesai',
-			'updated_at' => date('Y-m-d H:i:s'),
+			'status'      => 'selesai',
+			'approved_by' => $created_by,
+			'approved_at' => date('Y-m-d H:i:s'),
+			'updated_at'  => date('Y-m-d H:i:s'),
 		));
 
 		$total = $this->total($so->id);
@@ -181,8 +215,16 @@ class SalesOrder_model extends MY_Model {
 		else
 		{
 			$this->load->model('Kas_model');
-			$this->Kas_model->catat('masuk', 'penjualan_tunai', $total, $so->tanggal,
-				'Penjualan tunai ' . $so->no_so, $so->no_so, $created_by);
+			if ($so->jenis_bayar === 'transfer')
+			{
+				$this->Kas_model->catat('masuk', 'penjualan_transfer', $total, $so->tanggal,
+					'Penjualan transfer ' . $so->no_so . ' ke ' . $so->bank_nama . ' ' . $so->bank_no_rekening, $so->no_so, $created_by);
+			}
+			else
+			{
+				$this->Kas_model->catat('masuk', 'penjualan_tunai', $total, $so->tanggal,
+					'Penjualan tunai ' . $so->no_so, $so->no_so, $created_by);
+			}
 		}
 
 		$this->db->trans_complete();

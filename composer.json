@@ -1,6 +1,6 @@
 {
     "name": "semen-app/semen-app",
-    "description": "Dependency export (Excel/PDF) untuk modul Laporan Semen App",
+    "description": "Dependency export (Excel/PDF) untuk modul Laporan Material Management",
     "require": {
         "php": ">=7.4",
         "phpoffice/phpspreadsheet": "^1.29",

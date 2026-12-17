@@ -111,6 +111,9 @@ class Company extends Auth_Controller {
 			'telepon'      => $this->input->post('telepon') ?: null,
 			'email'        => $this->input->post('email') ?: null,
 			'npwp'         => $this->input->post('npwp') ?: null,
+			'nama_bank'    => $this->input->post('nama_bank') ?: null,
+			'no_rekening'  => $this->input->post('no_rekening') ?: null,
+			'nama_pemilik_rekening' => $this->input->post('nama_pemilik_rekening') ?: null,
 			'status'       => $this->input->post('status') ? 'active' : 'inactive',
 		);
 	}
@@ -127,5 +130,8 @@ class Company extends Auth_Controller {
 		$this->form_validation->set_rules('nama', 'Nama Singkat', 'required|trim|max_length[100]');
 		$this->form_validation->set_rules('nama_lengkap', 'Nama Lengkap', 'trim|max_length[150]');
 		$this->form_validation->set_rules('email', 'Email', 'trim|valid_email');
+		$this->form_validation->set_rules('nama_bank', 'Nama Bank', 'trim|max_length[100]');
+		$this->form_validation->set_rules('no_rekening', 'No. Rekening', 'trim|max_length[50]');
+		$this->form_validation->set_rules('nama_pemilik_rekening', 'Nama Pemilik Rekening', 'trim|max_length[150]');
 	}
 }

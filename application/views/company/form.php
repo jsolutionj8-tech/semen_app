@@ -41,6 +41,21 @@
 					<textarea name="alamat" class="form-control" rows="3"><?= html_escape($company->alamat ?? set_value('alamat')) ?></textarea>
 				</div>
 				<div class="col-12">
+					<h6 class="mb-0 mt-2"><i class="bi bi-bank"></i> Rekening Bank</h6>
+				</div>
+				<div class="col-md-4">
+					<label class="form-label">Nama Bank</label>
+					<input type="text" name="nama_bank" class="form-control" maxlength="100" placeholder="mis. BCA / Mandiri / BRI" value="<?= html_escape($company->nama_bank ?? set_value('nama_bank')) ?>">
+				</div>
+				<div class="col-md-4">
+					<label class="form-label">No. Rekening</label>
+					<input type="text" name="no_rekening" class="form-control" maxlength="50" value="<?= html_escape($company->no_rekening ?? set_value('no_rekening')) ?>">
+				</div>
+				<div class="col-md-4">
+					<label class="form-label">Nama Pemilik Rekening</label>
+					<input type="text" name="nama_pemilik_rekening" class="form-control" maxlength="150" placeholder="Atas nama" value="<?= html_escape($company->nama_pemilik_rekening ?? set_value('nama_pemilik_rekening')) ?>">
+				</div>
+				<div class="col-12">
 					<div class="form-check form-switch">
 						<input class="form-check-input" type="checkbox" name="status" id="status" <?= (!$company || $company->status === 'active') ? 'checked' : '' ?>>
 						<label class="form-check-label" for="status">Aktif</label>

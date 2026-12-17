@@ -28,13 +28,14 @@
 						<th>Nama Lengkap</th>
 						<th>Telepon</th>
 						<th>NPWP</th>
+						<th>Rekening Bank</th>
 						<th>Status</th>
 						<th class="text-end">Aksi</th>
 					</tr>
 				</thead>
 				<tbody>
 				<?php if (empty($companies)): ?>
-					<tr><td colspan="7" class="text-center text-muted py-4">Belum ada data perusahaan.</td></tr>
+					<tr><td colspan="8" class="text-center text-muted py-4">Belum ada data perusahaan.</td></tr>
 				<?php else: foreach ($companies as $row): ?>
 					<tr>
 						<td><span class="badge bg-secondary-subtle text-secondary"><?= html_escape($row->kode) ?></span></td>
@@ -42,6 +43,12 @@
 						<td><?= $row->nama_lengkap ? html_escape($row->nama_lengkap) : '<span class="text-muted fst-italic">belum diisi</span>' ?></td>
 						<td><?= html_escape($row->telepon) ?></td>
 						<td><?= html_escape($row->npwp) ?></td>
+						<td>
+							<?php if ($row->no_rekening): ?>
+							<div><?= html_escape($row->nama_bank) ?> <span class="fw-semibold"><?= html_escape($row->no_rekening) ?></span></div>
+							<div class="small text-muted">a.n. <?= html_escape($row->nama_pemilik_rekening) ?></div>
+							<?php else: ?><span class="text-muted">-</span><?php endif; ?>
+						</td>
 						<td><?= status_badge($row->status) ?></td>
 						<td class="text-end">
 							<?php if (has_permission('company', 'edit')): ?>

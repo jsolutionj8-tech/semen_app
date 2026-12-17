@@ -93,7 +93,9 @@ class Retur_model extends MY_Model {
 		foreach ($items as $i => $item)
 		{
 			$items[$i]['produk_id']  = $so_items[$item['so_item_id']]->produk_id;
-			$items[$i]['harga_jual'] = $so_items[$item['so_item_id']]->harga_jual;
+			// harga bersih per unit (setelah diskon baris)
+			$si = $so_items[$item['so_item_id']];
+			$items[$i]['harga_jual'] = $si->qty > 0 ? round($si->harga_jual - $si->diskon / $si->qty, 2) : $si->harga_jual;
 		}
 
 		if (empty($items))
@@ -147,7 +149,10 @@ class Retur_model extends MY_Model {
 			$piutang = $this->db->where('so_id', $so->id)->where('company_id', active_company_id())->get('piutang_pelanggan')->row();
 			if ($piutang)
 			{
-				$jumlah_baru = max($piutang->jumlah_dibayar, $piutang->jumlah - $total_retur);
+				// piutang mencakup PPN, jadi pengurangannya ikut PPN
+				$ppn_persen  = isset($so->ppn_persen) ? (float) $so->ppn_persen : 0;
+				$nilai_retur = round($total_retur * (1 + $ppn_persen / 100));
+				$jumlah_baru = max($piutang->jumlah_dibayar, $piutang->jumlah - $nilai_retur);
 				$status = $jumlah_baru <= $piutang->jumlah_dibayar ? 'lunas' : ($piutang->jumlah_dibayar > 0 ? 'lunas_sebagian' : 'belum_lunas');
 
 				$this->db->where('id', $piutang->id)->update('piutang_pelanggan', array(

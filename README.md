@@ -1,4 +1,4 @@
-# Semen App — Sistem Informasi Manajemen Distribusi Semen
+# Material Management — Sistem Informasi Manajemen Distribusi Semen
 
 Sistem informasi terpusat berbasis web untuk mencatat transaksi penjualan, pembelian, dan mutasi stok semen, serta memantau piutang pelanggan dan hutang ke supplier/pabrik.
 

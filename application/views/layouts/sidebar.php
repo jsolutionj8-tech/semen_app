@@ -5,7 +5,7 @@
 <aside class="sidebar" id="sidebar">
 	<div class="sidebar-brand">
 		<i class="bi bi-bricks"></i>
-		<span>Semen App</span>
+		<span>Material Management</span>
 	</div>
 	<nav class="sidebar-nav">
 		<ul class="nav flex-column">

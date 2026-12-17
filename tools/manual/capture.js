@@ -67,11 +67,16 @@ const SAMPLE = {
 
 async function shot(page, name, maxH = 1000, clip) {
 	const h = await page.evaluate(() => document.documentElement.scrollHeight);
+	const height = clip ? clip.height : Math.max(Math.min(h, maxH), 400);
+	// Viewport disamakan dengan tinggi potongan supaya sidebar (position: fixed;
+	// height: 100vh) ikut penuh sampai bawah gambar.
+	await page.setViewport({ width: 1366, height: Math.max(height, 768) });
+	await new Promise(r => setTimeout(r, 250));
 	await page.screenshot({
 		path: path.join(OUT, name + '.jpg'), type: 'jpeg', quality: 72,
-		clip: clip || { x: 0, y: 0, width: 1366, height: Math.min(h, maxH) },
-		captureBeyondViewport: true,
+		clip: clip || { x: 0, y: 0, width: 1366, height },
 	});
+	await page.setViewport({ width: 1366, height: 768 });
 	console.log('  ok', name);
 }
 

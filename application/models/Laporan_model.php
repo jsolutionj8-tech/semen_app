@@ -10,6 +10,30 @@ class Laporan_model extends CI_Model {
 	 */
 	protected $company_ids = null;
 
+	/** Tipe laporan penjualan: '' (semua), 'ppn' (PPN > 0), 'non_ppn' (PPN 0). */
+	protected $tipe_ppn = '';
+
+	public function set_tipe_ppn($tipe)
+	{
+		$this->tipe_ppn = in_array($tipe, array('ppn', 'non_ppn'), true) ? $tipe : '';
+	}
+
+	/**
+	 * Tambahkan filter PPN ke query penjualan yang sedang disusun. Query
+	 * builder menampung where sampai get(), jadi boleh dipanggil di awal.
+	 */
+	private function _where_ppn()
+	{
+		if ($this->tipe_ppn === 'ppn')
+		{
+			$this->db->where('sales_orders.ppn_persen >', 0);
+		}
+		elseif ($this->tipe_ppn === 'non_ppn')
+		{
+			$this->db->where('sales_orders.ppn_persen', 0);
+		}
+	}
+
 	public function set_companies($ids)
 	{
 		$this->company_ids = $ids ? array_map('intval', (array) $ids) : null;
@@ -27,12 +51,14 @@ class Laporan_model extends CI_Model {
 	 */
 	public function penjualan($dari, $sampai, $pelanggan_id = null, $produk_id = null)
 	{
-		$this->db->select('sales_orders.no_so, sales_orders.tanggal, sales_orders.jenis_bayar,
+		$this->_where_ppn();
+		$this->db->select('sales_orders.no_so, sales_orders.tanggal, sales_orders.jenis_bayar, sales_orders.ppn_persen,
 							companies.kode AS company_kode,
 							pelanggan.nama AS pelanggan_nama,
 							produk.nama AS produk_nama, produk.satuan,
-							sales_order_items.qty, sales_order_items.harga_jual,
-							(sales_order_items.qty * sales_order_items.harga_jual) AS subtotal', FALSE)
+							sales_order_items.qty, sales_order_items.harga_jual, sales_order_items.diskon,
+							(sales_order_items.qty * sales_order_items.harga_jual - sales_order_items.diskon) AS subtotal,
+							ROUND((sales_order_items.qty * sales_order_items.harga_jual - sales_order_items.diskon) * sales_orders.ppn_persen / 100, 2) AS ppn', FALSE)
 				  ->from('sales_order_items')
 				  ->join('sales_orders', 'sales_orders.id = sales_order_items.so_id')
 				  ->join('pelanggan', 'pelanggan.id = sales_orders.pelanggan_id')
@@ -61,10 +87,11 @@ class Laporan_model extends CI_Model {
 	 */
 	public function penjualan_per_pelanggan($dari, $sampai, $produk_id = null, $pelanggan_id = null)
 	{
+		$this->_where_ppn();
 		$this->db->select('pelanggan.nama AS pelanggan_nama,
 							COUNT(DISTINCT sales_orders.id) AS jumlah_transaksi,
 							SUM(sales_order_items.qty) AS total_qty,
-							SUM(sales_order_items.qty * sales_order_items.harga_jual) AS total_omzet', FALSE)
+							SUM(sales_order_items.qty * sales_order_items.harga_jual - sales_order_items.diskon) AS total_omzet', FALSE)
 				  ->from('sales_order_items')
 				  ->join('sales_orders', 'sales_orders.id = sales_order_items.so_id')
 				  ->join('pelanggan', 'pelanggan.id = sales_orders.pelanggan_id')
@@ -93,9 +120,10 @@ class Laporan_model extends CI_Model {
 	 */
 	public function penjualan_per_produk($dari, $sampai, $pelanggan_id = null, $produk_id = null)
 	{
+		$this->_where_ppn();
 		$this->db->select('produk.nama AS produk_nama, produk.satuan,
 							SUM(sales_order_items.qty) AS total_qty,
-							SUM(sales_order_items.qty * sales_order_items.harga_jual) AS total_omzet', FALSE)
+							SUM(sales_order_items.qty * sales_order_items.harga_jual - sales_order_items.diskon) AS total_omzet', FALSE)
 				  ->from('sales_order_items')
 				  ->join('sales_orders', 'sales_orders.id = sales_order_items.so_id')
 				  ->join('produk', 'produk.id = sales_order_items.produk_id')
@@ -124,8 +152,9 @@ class Laporan_model extends CI_Model {
 	 */
 	public function tren_penjualan($dari, $sampai)
 	{
+		$this->_where_ppn();
 		return $this->db->select("DATE(sales_orders.tanggal) AS tgl,
-									SUM(sales_order_items.qty * sales_order_items.harga_jual) AS total", FALSE)
+									SUM(sales_order_items.qty * sales_order_items.harga_jual - sales_order_items.diskon) AS total", FALSE)
 						  ->from('sales_order_items')
 						  ->join('sales_orders', 'sales_orders.id = sales_order_items.so_id')
 						  ->where('sales_orders.status', 'selesai')
@@ -319,7 +348,7 @@ class Laporan_model extends CI_Model {
 	 */
 	public function laba_rugi($dari, $sampai)
 	{
-		$pendapatan = $this->db->select('SUM(sales_order_items.qty * sales_order_items.harga_jual) AS total', FALSE)
+		$pendapatan = $this->db->select('SUM(sales_order_items.qty * sales_order_items.harga_jual - sales_order_items.diskon) AS total', FALSE)
 								 ->from('sales_order_items')
 								 ->join('sales_orders', 'sales_orders.id = sales_order_items.so_id')
 								 ->where('sales_orders.status', 'selesai')
@@ -421,10 +450,11 @@ class Laporan_model extends CI_Model {
 
 	public function penjualan_per_company($dari, $sampai, $pelanggan_id = null, $produk_id = null)
 	{
+		$this->_where_ppn();
 		$this->db->select('companies.kode AS company_kode, companies.nama AS company_nama,
 							COUNT(DISTINCT sales_orders.id) AS jumlah_transaksi,
 							SUM(sales_order_items.qty) AS total_qty,
-							SUM(sales_order_items.qty * sales_order_items.harga_jual) AS total_nilai', FALSE)
+							SUM(sales_order_items.qty * sales_order_items.harga_jual - sales_order_items.diskon) AS total_nilai', FALSE)
 				  ->from('sales_order_items')
 				  ->join('sales_orders', 'sales_orders.id = sales_order_items.so_id')
 				  ->join('companies', 'companies.id = sales_orders.company_id')
@@ -495,7 +525,7 @@ class Laporan_model extends CI_Model {
 		{
 			$cid = (int) $c->id;
 
-			$omzet = $this->db->select('SUM(sales_order_items.qty * sales_order_items.harga_jual) AS total', FALSE)
+			$omzet = $this->db->select('SUM(sales_order_items.qty * sales_order_items.harga_jual - sales_order_items.diskon) AS total', FALSE)
 							   ->from('sales_order_items')
 							   ->join('sales_orders', 'sales_orders.id = sales_order_items.so_id')
 							   ->where('sales_orders.company_id', $cid)
@@ -547,7 +577,7 @@ class Laporan_model extends CI_Model {
 		$mulai = date('Y-m-01', strtotime('-' . ($bulan - 1) . ' months'));
 
 		$penjualan = $this->db->select("DATE_FORMAT(sales_orders.tanggal, '%Y-%m') AS bulan,
-											SUM(sales_order_items.qty * sales_order_items.harga_jual) AS total", FALSE)
+											SUM(sales_order_items.qty * sales_order_items.harga_jual - sales_order_items.diskon) AS total", FALSE)
 								->from('sales_order_items')
 								->join('sales_orders', 'sales_orders.id = sales_order_items.so_id')
 								->where('sales_orders.status', 'selesai')
