@@ -15,7 +15,9 @@ class SalesOrder_model extends MY_Model {
 
 	public function get_all_with_relations($search = null, $status = null)
 	{
-		$this->db->select('sales_orders.*, pelanggan.nama AS pelanggan_nama, gudang.nama AS gudang_nama')
+		$this->db->select('sales_orders.*, pelanggan.nama AS pelanggan_nama, gudang.nama AS gudang_nama,
+							(SELECT SUM(i.qty) FROM sales_order_items i WHERE i.so_id = sales_orders.id) AS total_qty,
+							(SELECT SUM(i.qty_kirim) FROM sales_order_items i WHERE i.so_id = sales_orders.id) AS total_kirim', FALSE)
 				  ->from('sales_orders')
 				  ->join('pelanggan', 'pelanggan.id = sales_orders.pelanggan_id')
 				  ->join('gudang', 'gudang.id = sales_orders.gudang_id');
@@ -39,13 +41,14 @@ class SalesOrder_model extends MY_Model {
 
 	public function get_with_relations($id)
 	{
-		$this->db->select('sales_orders.*, pelanggan.nama AS pelanggan_nama, pelanggan.alamat AS pelanggan_alamat, pelanggan.telepon AS pelanggan_telepon, pelanggan.contact_person AS pelanggan_cp, gudang.nama AS gudang_nama, gudang.alamat AS gudang_alamat, armada.nama_kendaraan, armada.plat_nomor, armada.nama_sopir, pembuat.full_name AS dibuat_oleh, penyetuju.full_name AS diapprove_oleh')
+		$this->db->select('sales_orders.*, pelanggan.nama AS pelanggan_nama, pelanggan.alamat AS pelanggan_alamat, pelanggan.telepon AS pelanggan_telepon, pelanggan.contact_person AS pelanggan_cp, gudang.nama AS gudang_nama, gudang.alamat AS gudang_alamat, armada.nama_kendaraan, armada.plat_nomor, armada.nama_sopir, pembuat.full_name AS dibuat_oleh, penyetuju.full_name AS diapprove_oleh, penutup.full_name AS ditutup_oleh')
 				  ->from('sales_orders')
 				  ->join('pelanggan', 'pelanggan.id = sales_orders.pelanggan_id')
 				  ->join('gudang', 'gudang.id = sales_orders.gudang_id')
 				  ->join('armada', 'armada.id = sales_orders.armada_id', 'left')
 				  ->join('users pembuat', 'pembuat.id = sales_orders.created_by', 'left')
 				  ->join('users penyetuju', 'penyetuju.id = sales_orders.approved_by', 'left')
+				  ->join('users penutup', 'penutup.id = sales_orders.ditutup_by', 'left')
 				  ->where('sales_orders.id', $id);
 		$this->scope('sales_orders');
 
@@ -144,52 +147,13 @@ class SalesOrder_model extends MY_Model {
 	}
 
 	/**
-	 * Cek kecukupan stok tiap item terhadap gudang sumber SO.
-	 * Return array kosong bila semua cukup, atau daftar kekurangan:
-	 * array('produk_nama'=>, 'qty'=>, 'tersedia'=>)
-	 */
-	public function cek_kecukupan_stok($so_id, $gudang_id)
-	{
-		$this->load->model('Stok_model');
-		$items = $this->get_items($so_id);
-		$kurang = array();
-
-		foreach ($items as $item)
-		{
-			$tersedia = $this->Stok_model->qty($gudang_id, $item->produk_id);
-
-			if ($tersedia < $item->qty)
-			{
-				$kurang[] = array(
-					'produk_nama' => $item->produk_nama,
-					'qty'         => $item->qty,
-					'tersedia'    => $tersedia,
-				);
-			}
-		}
-
-		return $kurang;
-	}
-
-	/**
-	 * Proses (approve) SO: kurangi stok, catat kartu_stok keluar, buat piutang bila
-	 * kredit (atau catat kas masuk bila tunai/transfer), tandai status
-	 * selesai. Semua dalam satu transaksi. Stok boleh menjadi minus;
-	 * cek_kecukupan_stok() hanya dipakai controller untuk peringatan.
+	 * Proses (approve) SO: buat piutang bila kredit (atau catat kas masuk
+	 * bila tunai/transfer) sebesar total order dan tandai status selesai.
+	 * Stok TIDAK berubah di sini; stok keluar lewat SuratJalan_model::buat().
 	 */
 	public function proses($so, $created_by = null)
 	{
-		$this->load->model('Stok_model');
-		$items = $this->get_items($so->id);
-
 		$this->db->trans_start();
-
-		foreach ($items as $item)
-		{
-			$saldo_baru = $this->Stok_model->geser($so->gudang_id, $item->produk_id, -$item->qty);
-			$this->Stok_model->catat_kartu($so->gudang_id, $item->produk_id, $so->tanggal, 'keluar', $item->qty,
-				$saldo_baru, $so->no_so, 'Penjualan ke pelanggan');
-		}
 
 		$this->db->where('id', $so->id)->update($this->table, array(
 			'status'      => 'selesai',
@@ -231,5 +195,109 @@ class SalesOrder_model extends MY_Model {
 		return $this->db->trans_status();
 	}
 
+	/**
+	 * Tutup sisa order yang tidak jadi dikirim, dalam satu transaksi:
+	 * - sebagian sudah terkirim: qty tiap baris menjadi qty terkirim dan
+	 *   diskon baris disesuaikan proporsional (faktur & laporan ikut turun);
+	 * - belum ada yang terkirim: order menjadi batal.
+	 * Selisih nilainya mengurangi piutang; bagian yang sudah dibayar
+	 * pelanggan dicatat sebagai kas keluar (pengembalian uang).
+	 *
+	 * Return array('nilai' => penurunan nilai, 'kembali' => uang kembali)
+	 * atau false bila tidak ada sisa yang bisa ditutup.
+	 */
+	public function tutup_sisa($so_id, $alasan, $user_id)
+	{
+		$this->db->trans_begin();
+		$this->kunci_perusahaan();
 
+		$so    = $this->get($so_id);
+		$items = $so && $so->status === 'selesai' ? $this->get_items($so_id) : array();
+		$sisa = $kirim = 0;
+		foreach ($items as $item)
+		{
+			$sisa  += $item->qty - $item->qty_kirim;
+			$kirim += $item->qty_kirim;
+		}
+		if ($sisa <= 0)
+		{
+			$this->db->trans_rollback();
+			return false;
+		}
+
+		$total_lama = $this->total($so_id);
+		$ubah = array(
+			'ditutup_by'   => $user_id,
+			'ditutup_at'   => date('Y-m-d H:i:s'),
+			'alasan_tutup' => $alasan ?: null,
+			'updated_at'   => date('Y-m-d H:i:s'),
+		);
+
+		if ($kirim > 0)
+		{
+			foreach ($items as $item)
+			{
+				$tutup = $item->qty - $item->qty_kirim;
+				if ($tutup <= 0) continue;
+				$this->db->where('id', $item->id)->update('sales_order_items', array(
+					'qty'       => $item->qty_kirim,
+					'qty_tutup' => $item->qty_tutup + $tutup,
+					'diskon'    => round($item->diskon * $item->qty_kirim / $item->qty, 2),
+				));
+			}
+			$total_baru = $this->total($so_id);
+		}
+		else
+		{
+			$ubah['status'] = 'batal';
+			$total_baru = 0;
+		}
+		$this->db->where('id', $so_id)->update($this->table, $ubah);
+
+		$nilai   = max(0, $total_lama - $total_baru);
+		$kembali = $nilai;
+
+		if ($so->jenis_bayar === 'kredit')
+		{
+			$kembali = 0;
+			$piutang = $this->db->where('so_id', $so_id)->where('company_id', active_company_id())->get('piutang_pelanggan')->row();
+			if ($piutang)
+			{
+				$jumlah  = max(0, $piutang->jumlah - $nilai);
+				$dibayar = (float) $piutang->jumlah_dibayar;
+				$kembali = max(0, $dibayar - $jumlah);
+				if ($kembali > 0)
+				{
+					$dibayar = $jumlah;
+					$this->db->insert('pembayaran_piutang', array(
+						'piutang_id' => $piutang->id,
+						'tanggal'    => date('Y-m-d'),
+						'jumlah'     => -$kembali,
+						'keterangan' => 'Pengembalian uang: sisa order tidak dikirim',
+						'created_by' => $user_id,
+					));
+				}
+				$this->db->where('id', $piutang->id)->update('piutang_pelanggan', array(
+					'jumlah'         => $jumlah,
+					'jumlah_dibayar' => $dibayar,
+					'status'         => $dibayar >= $jumlah ? 'lunas' : ($dibayar > 0 ? 'lunas_sebagian' : 'belum_lunas'),
+				));
+			}
+		}
+
+		if ($kembali > 0)
+		{
+			$this->load->model('Kas_model');
+			$this->Kas_model->catat('keluar', 'pengembalian_penjualan', $kembali, date('Y-m-d'),
+				'Pengembalian uang sisa order ' . $so->no_so . ' yang tidak dikirim', $so->no_so, $user_id);
+		}
+
+		if ($this->db->trans_status() === FALSE)
+		{
+			$this->db->trans_rollback();
+			return false;
+		}
+		$this->db->trans_commit();
+		return array('nilai' => $nilai, 'kembali' => $kembali);
+	}
 }

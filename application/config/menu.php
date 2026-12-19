@@ -45,6 +45,7 @@ $config['menu'] = array(
 		'children' => array(
 			array('key' => 'sales_order',      'label' => 'Order Penjualan',   'icon' => 'bi-receipt',          'url' => 'sales-order'),
 			array('key' => 'approval_penjualan','label' => 'Approval Penjualan','icon' => 'bi-check2-square',    'url' => 'sales-order/approval'),
+			array('key' => 'surat_jalan',      'label' => 'Surat Jalan',       'icon' => 'bi-truck',            'url' => 'surat-jalan'),
 			array('key' => 'piutang_pelanggan','label' => 'Piutang Pelanggan', 'icon' => 'bi-cash-coin',        'url' => 'piutang-pelanggan'),
 			array('key' => 'retur_penjualan',  'label' => 'Retur Penjualan',   'icon' => 'bi-arrow-return-left','url' => 'retur-penjualan'),
 		),

@@ -5,8 +5,9 @@ defined('BASEPATH') OR exit('No direct script access allowed');
  * Order Penjualan.
  *
  * Alur: Draft (bisa diubah, invoice sudah bisa dicetak) -> Approve oleh role
- * yang punya hak `approval_penjualan` (stok keluar, kas/piutang tercatat,
- * status selesai) -> surat jalan bisa dicetak.
+ * yang punya hak `approval_penjualan` (kas/piutang tercatat, status selesai)
+ * -> barang dikirim lewat surat jalan, boleh sebagian; stok keluar di situ
+ * (lihat controller Surat_jalan).
  */
 class Sales_order extends Auth_Controller {
 
@@ -67,6 +68,15 @@ class Sales_order extends Auth_Controller {
 		$data['rincian'] = $this->SalesOrder_model->rincian($id);
 		$data['piutang'] = $this->PiutangPelanggan_model->get_by_so($id);
 		$data['retur']   = $this->Retur_model->get_by_so($id);
+
+		$this->load->model('SuratJalan_model');
+		$this->load->model('Stok_model');
+		$data['surat_jalan'] = $this->SuratJalan_model->get_by_so($id);
+		$data['armadas']     = $this->Armada_model->get_all();
+		foreach ($data['items'] as $item)
+		{
+			$item->stok = $this->Stok_model->qty($so->gudang_id, $item->produk_id);
+		}
 
 		$this->render('sales_order/view', $data);
 	}
@@ -163,8 +173,8 @@ class Sales_order extends Auth_Controller {
 	}
 
 	/**
-	 * Approve order: stok keluar (boleh minus), kas masuk / piutang
-	 * tercatat, status selesai. Hanya untuk hak `approval_penjualan`.
+	 * Approve order: kas masuk / piutang tercatat, status selesai. Stok
+	 * belum berubah. Hanya untuk hak `approval_penjualan`.
 	 */
 	public function proses($id)
 	{
@@ -179,28 +189,42 @@ class Sales_order extends Auth_Controller {
 			redirect('sales-order/view/' . $id);
 		}
 
-		// Stok boleh minus: order tetap di-approve, kekurangannya hanya
-		// diberitahukan supaya gudang segera menindaklanjuti.
-		$kurang = $this->SalesOrder_model->cek_kecukupan_stok($id, $so->gudang_id);
-
 		if ($this->SalesOrder_model->proses($so, $this->current_user['id']))
 		{
 			$this->auth->log('Meng-approve order penjualan: ' . $so->no_so);
-			$this->session->set_flashdata('success', 'Order berhasil di-approve: stok telah dikurangi' . ($so->jenis_bayar === 'kredit' ? ' dan piutang tercatat.' : ' dan kas masuk tercatat.') . ' Surat jalan sekarang bisa dicetak.');
-
-			if (!empty($kurang))
-			{
-				$pesan = array();
-				foreach ($kurang as $k)
-				{
-					$pesan[] = html_escape($k['produk_nama']) . ' (terjual ' . $k['qty'] . ', stok sebelumnya ' . $k['tersedia'] . ', sekarang ' . ($k['tersedia'] - $k['qty']) . ')';
-				}
-				$this->session->set_flashdata('error', '<strong>Perhatian, stok menjadi minus:</strong> ' . implode('; ', $pesan));
-			}
+			$this->session->set_flashdata('success', 'Order berhasil di-approve dan ' . ($so->jenis_bayar === 'kredit' ? 'piutang' : 'kas masuk') . ' tercatat. Stok baru berkurang saat surat jalan dibuat.');
 		}
 		else
 		{
 			$this->session->set_flashdata('error', 'Gagal meng-approve order.');
+		}
+		redirect('sales-order/view/' . $id);
+	}
+
+	/** Tutup sisa order yang tidak jadi dikirim. Haknya sama dengan approve. */
+	public function tutup_sisa($id)
+	{
+		$this->require_permission('approval_penjualan', 'edit');
+
+		$so = $this->SalesOrder_model->get($id);
+		if (!$so || $this->input->method() !== 'post') show_404();
+
+		$alasan = mb_substr(trim((string) $this->input->post('alasan')), 0, 255);
+		$hasil  = $this->SalesOrder_model->tutup_sisa($id, $alasan, $this->current_user['id']);
+
+		if ($hasil)
+		{
+			$pesan = 'Sisa order ditutup. Nilai order berkurang ' . format_rupiah($hasil['nilai']) . '.';
+			if ($hasil['kembali'] > 0)
+			{
+				$pesan .= ' Pengembalian uang ke pelanggan ' . format_rupiah($hasil['kembali']) . ' tercatat di kas keluar.';
+			}
+			$this->auth->log('Menutup sisa order penjualan: ' . $so->no_so);
+			$this->session->set_flashdata('success', $pesan);
+		}
+		else
+		{
+			$this->session->set_flashdata('error', 'Tidak ada sisa order yang bisa ditutup.');
 		}
 		redirect('sales-order/view/' . $id);
 	}
@@ -257,34 +281,12 @@ class Sales_order extends Auth_Controller {
 		}
 
 		$data['so']      = $so;
-		$data['items']   = $this->SalesOrder_model->get_items($id);
+		// baris yang seluruh sisanya ditutup (qty 0) tidak ikut dicetak
+		$data['items']   = array_filter($this->SalesOrder_model->get_items($id), function ($i) { return $i->qty > 0; });
 		$data['rincian'] = $this->SalesOrder_model->rincian($id);
 		$data['company'] = $this->_company($so);
 
 		$this->load->view('sales_order/invoice', $data);
-	}
-
-	/** Surat jalan: hanya setelah order di-approve. */
-	public function cetak_surat_jalan($id)
-	{
-		$this->require_permission('sales_order', 'view');
-
-		$so = $this->SalesOrder_model->get_with_relations($id);
-		if (!$so) show_404();
-
-		if ($so->status !== 'selesai')
-		{
-			show_error('Surat jalan baru bisa dicetak setelah order di-approve.', 403, 'Belum Di-approve');
-		}
-
-		$data['so']    = $so;
-		$data['items'] = $this->SalesOrder_model->get_items($id);
-		$data['company'] = $this->_company($so);
-		// Dari popup: kirim ke proyek (alamat proyek bisa diubah) atau ambil di gudang.
-		$data['tujuan']        = $this->input->get('tujuan') === 'gudang' ? 'gudang' : 'proyek';
-		$data['alamat_proyek'] = trim((string) $this->input->get('alamat_proyek')) ?: $so->pelanggan_alamat;
-
-		$this->load->view('sales_order/surat_jalan', $data);
 	}
 
 	/** Data perusahaan pemilik SO, untuk kop invoice / surat jalan. */

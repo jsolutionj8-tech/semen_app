@@ -37,12 +37,13 @@
 						<th>Gudang</th>
 						<th>Bayar</th>
 						<th>Status</th>
+						<th>Pengiriman</th>
 						<th class="text-end">Aksi</th>
 					</tr>
 				</thead>
 				<tbody>
 				<?php if (empty($so)): ?>
-					<tr><td colspan="7" class="text-center text-muted py-4">Belum ada order penjualan.</td></tr>
+					<tr><td colspan="8" class="text-center text-muted py-4">Belum ada order penjualan.</td></tr>
 				<?php else: foreach ($so as $row): ?>
 					<tr>
 						<td><?= html_escape($row->no_so) ?></td>
@@ -51,6 +52,7 @@
 						<td><?= html_escape($row->gudang_nama) ?></td>
 						<td class="text-capitalize"><?= html_escape($row->jenis_bayar) ?></td>
 						<td><?= so_status_badge($row->status) ?></td>
+						<td><?= $row->status === 'selesai' ? kirim_status_badge($row->total_qty, $row->total_kirim) : '-' ?></td>
 						<td class="text-end">
 							<a href="<?= site_url('sales-order/view/' . $row->id) ?>" class="btn btn-sm btn-outline-secondary"><i class="bi bi-eye"></i></a>
 						</td>

@@ -1,7 +1,7 @@
 <div class="page-header">
 	<div>
 		<h4>Approval Penjualan</h4>
-		<div class="text-muted">Order penjualan berstatus draft yang menunggu approval. Approve = stok keluar, kas/piutang tercatat, surat jalan bisa dicetak.</div>
+		<div class="text-muted">Order penjualan berstatus draft yang menunggu approval. Approve = kas/piutang tercatat dan barang bisa dikirim. Stok baru berkurang saat surat jalan dibuat.</div>
 	</div>
 </div>
 
@@ -43,7 +43,7 @@
 						<td class="text-end text-nowrap">
 							<a href="<?= site_url('sales-order/view/' . $row->id) ?>" class="btn btn-sm btn-outline-secondary" title="Lihat detail"><i class="bi bi-eye"></i></a>
 							<?php if (has_permission('approval_penjualan', 'edit')): ?>
-							<form action="<?= site_url('sales-order/proses/' . $row->id) ?>" method="post" class="d-inline" onsubmit="return confirm('Approve order <?= html_escape($row->no_so) ?>? Stok akan dikurangi (boleh sampai minus).');">
+							<form action="<?= site_url('sales-order/proses/' . $row->id) ?>" method="post" class="d-inline" onsubmit="return confirm('Approve order <?= html_escape($row->no_so) ?>? Order tidak bisa diubah lagi.');">
 								<button type="submit" class="btn btn-sm btn-accent"><i class="bi bi-check2-circle"></i> Approve</button>
 							</form>
 							<?php endif; ?>

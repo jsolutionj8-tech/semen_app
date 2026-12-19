@@ -25,7 +25,7 @@
 					<thead>
 						<tr>
 							<th>Produk</th>
-							<th class="text-end">Qty Terjual</th>
+							<th class="text-end">Qty Dikirim</th>
 							<th class="text-end">Sudah Diretur</th>
 							<th class="text-end">Sisa Bisa Diretur</th>
 							<th style="width:140px;">Qty Retur Sekarang</th>
@@ -41,7 +41,7 @@
 								<input type="hidden" name="harga_jual[]" value="<?= $item->harga_jual ?>">
 								<input type="hidden" name="sisa[]" value="<?= $item->sisa ?>">
 							</td>
-							<td class="text-end"><?= (int) $item->qty ?> <?= html_escape($item->satuan) ?></td>
+							<td class="text-end"><?= (int) $item->qty_kirim ?> <?= html_escape($item->satuan) ?></td>
 							<td class="text-end"><?= (int) $item->qty_retur ?></td>
 							<td class="text-end"><?= (int) $item->sisa ?></td>
 							<td>

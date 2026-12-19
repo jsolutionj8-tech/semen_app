@@ -73,6 +73,7 @@ class Retur_model extends MY_Model {
 	public function proses($so, $items, $tanggal, $alasan, $created_by)
 	{
 		// Hanya item milik SO ini, qty tidak melebihi sisa yang bisa diretur
+		// (barang yang sudah dikirim dikurangi retur sebelumnya)
 		// menurut database, harga mengikuti harga jual di SO.
 		$so_items = array();
 		foreach ($this->db->where('so_id', $so->id)->get('sales_order_items')->result() as $row)
@@ -87,7 +88,7 @@ class Retur_model extends MY_Model {
 				return false;
 			}
 			$so_item = $so_items[$item['so_item_id']];
-			return $qty <= ($so_item->qty - $so_item->qty_retur);
+			return $qty <= ($so_item->qty_kirim - $so_item->qty_retur);
 		});
 
 		foreach ($items as $i => $item)

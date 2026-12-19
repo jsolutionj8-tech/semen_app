@@ -64,6 +64,28 @@ if (!function_exists('so_status_badge'))
 	}
 }
 
+if (!function_exists('kirim_status_badge'))
+{
+	/** Status pengiriman order dari total qty dipesan & total qty di surat jalan aktif. */
+	function kirim_status_badge($total_qty, $total_kirim)
+	{
+		if ($total_kirim <= 0)             $item = array('Belum Dikirim', 'secondary');
+		elseif ($total_kirim < $total_qty) $item = array('Dikirim Sebagian', 'warning');
+		else                               $item = array('Terkirim Semua', 'success');
+		return '<span class="badge badge-status bg-' . $item[1] . '-subtle text-' . $item[1] . '">' . $item[0] . '</span>';
+	}
+}
+
+if (!function_exists('sj_status_badge'))
+{
+	function sj_status_badge($status)
+	{
+		return $status === 'batal'
+			? '<span class="badge badge-status bg-danger-subtle text-danger">Batal</span>'
+			: '<span class="badge badge-status bg-success-subtle text-success">Terkirim</span>';
+	}
+}
+
 if (!function_exists('hutang_status_badge'))
 {
 	function hutang_status_badge($status)

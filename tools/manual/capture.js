@@ -38,7 +38,7 @@ const PAGES = [
 	['penerimaan', 'penerimaan-barang', 760], ['penerimaan-view', 'penerimaan-barang/view/{penerimaan}'],
 	['hutang', 'hutang-supplier', 760], ['hutang-view', 'hutang-supplier/view/{hutang}'],
 	['so', 'sales-order', 760], ['so-form', 'sales-order/add'], ['so-view', 'sales-order/view/{so}'],
-	['invoice', 'sales-order/cetak-invoice/{so}', 900], ['suratjalan', 'sales-order/cetak-surat-jalan/{so}', 900],
+	['invoice', 'sales-order/cetak-invoice/{so}', 900], ['sj', 'surat-jalan', 900], ['suratjalan', 'surat-jalan/cetak/{sj}', 900],
 	['piutang', 'piutang-pelanggan', 760],
 	['retur', 'retur-penjualan', 760], ['retur-form', 'retur-penjualan/add/{so}'],
 	['stok', 'stok', 760], ['kartu', 'stok/kartu', 760],
@@ -61,6 +61,7 @@ const SAMPLE = {
 	penerimaan: ['penerimaan-barang', /penerimaan-barang\/view\/(\d+)/],
 	hutang: ['hutang-supplier', /hutang-supplier\/view\/(\d+)/],
 	so: ['sales-order', /sales-order\/view\/(\d+)/],
+	sj: ['surat-jalan', /surat-jalan\/cetak\/(\d+)/],
 	company: ['company', /company\/edit\/(\d+)/],
 	role: ['role', /role\/permissions\/(\d+)/],
 };
@@ -125,6 +126,15 @@ async function shot(page, name, maxH = 1000, clip) {
 		if (/Akses Ditolak|404 Page Not Found/i.test(body) || page.url().includes('/login')) { skipped.push(name + ' (' + u + ')'); continue; }
 		const want = url.replace(/\{\w+\}/, '');
 		if (!page.url().includes(want.split('/')[0])) { skipped.push(name + ' (dialihkan ke ' + page.url() + ')'); continue; }
+		// Telepon supplier hanya untuk Owner, sedangkan Manual Book dibuka semua user: samarkan nomornya.
+		if (name === 'supplier') {
+			await page.evaluate(() => {
+				const i = [...document.querySelectorAll('thead th')].findIndex(th => th.textContent.trim() === 'Telepon');
+				if (i < 0) return;
+				const rows = [...document.querySelectorAll('tbody tr')].filter(tr => tr.cells.length > i);
+				rows.forEach(tr => { if (tr.cells[i].textContent.trim()) tr.cells[i].textContent = '••••••••'; });
+			});
+		}
 		await shot(page, name, maxH || 1000);
 	}
 

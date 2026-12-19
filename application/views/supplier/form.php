@@ -25,11 +25,13 @@
 						<option value="agen" <?= $tipe === 'agen' ? 'selected' : '' ?>>Agen</option>
 					</select>
 				</div>
+				<?php if ($lihat_telepon): ?>
 				<div class="col-md-3">
 					<label class="form-label">Telepon</label>
 					<input type="text" name="telepon" class="form-control" value="<?= html_escape($supplier->telepon ?? set_value('telepon')) ?>">
 				</div>
-				<div class="col-md-6">
+				<?php endif; ?>
+				<div class="<?= $lihat_telepon ? 'col-md-6' : 'col-md-9' ?>">
 					<label class="form-label">Contact Person</label>
 					<input type="text" name="contact_person" class="form-control" value="<?= html_escape($supplier->contact_person ?? set_value('contact_person')) ?>">
 				</div>

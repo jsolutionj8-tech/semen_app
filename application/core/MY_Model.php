@@ -44,6 +44,16 @@ class MY_Model extends CI_Model {
 		}
 	}
 
+	/**
+	 * Kunci baris perusahaan aktif sampai transaksi selesai, supaya proses
+	 * yang menggeser stok & membuat nomor dokumen berjalan bergantian.
+	 * Panggil tepat setelah trans_begin().
+	 */
+	protected function kunci_perusahaan()
+	{
+		$this->db->query('SELECT id FROM companies WHERE id = ? FOR UPDATE', array(active_company_id()));
+	}
+
 	public function get_all($search = null, $search_fields = array())
 	{
 		if ($search && !empty($search_fields))

@@ -22,7 +22,7 @@ Aplikasi ini dipakai bersama oleh beberapa perusahaan: **CV MBI, PT ANS, PT LIA,
 | **Owner** | Akses penuh ke seluruh modul, termasuk manajemen user & hak akses. |
 | **Admin** | Sama seperti Owner — akses penuh ke seluruh modul. |
 | **Kasir** | Melihat dashboard & produk, mengelola data pelanggan, mengelola order & retur penjualan, melihat piutang, mencatat transaksi kas, mencatat pelunasan hutang/piutang antar PT. |
-| **Gudang** | Melihat dashboard, mengelola produk & gudang, mengelola armada, melihat Purchase Order & Order Penjualan, mencatat penerimaan barang, mengelola mutasi stok, stok opname & transfer antar PT, melihat kartu stok. |
+| **Gudang** | Melihat dashboard, mengelola produk & gudang, mengelola armada, melihat Purchase Order & Order Penjualan, membuat surat jalan, mencatat penerimaan barang, mengelola mutasi stok, stok opname & transfer antar PT, melihat kartu stok. |
 | **Sales** | Melihat dashboard & produk, mengelola data pelanggan, mengelola order & retur penjualan, melihat piutang. |
 
 Role berlaku **per perusahaan** — satu user bisa memegang role berbeda di tiap perusahaan (lihat *Manajemen User*). Hak akses tiap role **dapat diubah** oleh Owner/Admin melalui menu *Pengguna & Hak Akses → Role & Hak Akses → tombol "Hak Akses"* pada role yang dituju. Perubahan berlaku langsung tanpa perlu logout bila role tersebut sedang digunakan oleh user yang login.
@@ -39,6 +39,8 @@ Menu *Master Data* berisi lima modul: Produk Semen, Gudang/Cabang, Pelanggan, Su
 4. **Hapus** — ikon tempat sampah, akan meminta konfirmasi sebelum data benar-benar dihapus.
 5. **Nonaktifkan tanpa menghapus** — gunakan saklar "Aktif" pada form tambah/ubah bila data tidak ingin dihapus permanen (mis. produk yang sudah pernah dipakai di transaksi, setelah modul transaksi tersedia).
 
+**Telepon supplier** hanya tampil dan bisa diisi oleh user dengan role **Owner**. User lain tidak melihat kolom ini di daftar maupun di form tambah/ubah; nomor yang sudah tersimpan tidak berubah saat mereka mengedit supplier.
+
 ## Pembelian
 
 Menu *Pembelian* berisi tiga halaman yang saling terhubung, mengikuti alur pembelian riil:
@@ -49,21 +51,26 @@ Menu *Pembelian* berisi tiga halaman yang saling terhubung, mengikuti alur pembe
 
 ## Penjualan
 
-Menu *Penjualan* berisi tiga halaman, mengikuti alur penjualan riil:
+Alur: **Order (Draft) → Approve → Surat Jalan (boleh bertahap) → stok keluar**.
 
-1. **Order Penjualan** — pilih pelanggan, gudang sumber, jenis bayar (**Tunai**, **Transfer**, atau **Kredit/Tempo**), lalu tambahkan baris produk (harga jual otomatis terisi dari harga jual produk, bisa diubah) beserta **diskon per baris** (Rupiah). Isi **PPN (%)** (bawaan 0) dan **Biaya Lain-lain** bila ada; Total = (Sub Total − Diskon) + PPN + Biaya Lain-lain. No. PO pelanggan & armada pengiriman opsional. Order baru berstatus **Draft**, masih bebas diubah/dihapus, dan **invoice sudah bisa dicetak**. Order lalu harus di-**Approve** oleh role yang punya hak **Approval Penjualan** (bawaan Owner & Admin) — lewat menu *Penjualan → Approval Penjualan* atau tombol Approve di detail order. Approve mengurangi stok gudang sumber sekaligus. **Stok boleh minus** — bila stok tidak cukup, order tetap di-approve dan sistem menampilkan peringatan berisi produk serta saldo stok yang menjadi minus.
+1. **Order Penjualan** — pilih pelanggan, gudang sumber, jenis bayar (**Tunai**, **Transfer**, atau **Kredit/Tempo**), lalu tambahkan baris produk (harga jual otomatis terisi dari harga jual produk, bisa diubah) beserta **diskon per baris** (Rupiah). Isi **PPN (%)** (bawaan 0) dan **Biaya Lain-lain** bila ada; Total = (Sub Total − Diskon) + PPN + Biaya Lain-lain. No. PO pelanggan & armada pengiriman opsional. Order baru berstatus **Draft**, masih bebas diubah/dihapus, dan **invoice sudah bisa dicetak**. Order lalu harus di-**Approve** oleh role yang punya hak **Approval Penjualan** (bawaan Owner & Admin) — lewat menu *Penjualan → Approval Penjualan* atau tombol Approve di detail order. Approve mencatat kas masuk / piutang sebesar total order. **Stok belum berkurang** saat approve; stok keluar saat surat jalan dibuat.
    - Order **Tunai** yang diproses langsung berstatus **Selesai**.
    - Order **Transfer**: rekening tujuan (nama bank, no. rekening, nama pemilik) otomatis diambil dari Master Perusahaan, tampil di form & invoice, dan tersalin ke order. Saat diproses langsung **Selesai** dan tercatat sebagai Kas Masuk kategori "Penjualan Transfer". Jenis bayar ini hanya bisa dipilih bila rekening perusahaan sudah diisi.
    - Order **Kredit** yang diproses otomatis membuat catatan **Piutang Pelanggan** sebesar total order (jatuh tempo 30 hari).
-   - **"Cetak Invoice"** (Faktur Penjualan) tersedia sejak Draft; **"Cetak Surat Jalan"** baru tersedia setelah di-approve dan membuka popup pilihan **Kirim ke Proyek** (alamat proyek bisa diubah) atau **Ambil di Gudang**. Keduanya membuka halaman cetak di tab baru (gunakan Ctrl+P / "Simpan sebagai PDF" pada dialog print browser).
-2. **Piutang Pelanggan** — daftar piutang dari order kredit beserta sisa & jatuh tempo (tenggat yang lewat ditandai "Telat"). Buka salah satu untuk **mencatat pembayaran** (bisa dicicil) — status berubah otomatis dari Belum Lunas → Lunas Sebagian → Lunas.
-3. **Retur Penjualan** — dari halaman detail order yang **Selesai**, tombol **"Buat Retur"** menampilkan tiap produk beserta sisa qty yang boleh diretur (qty terjual dikurangi retur sebelumnya). Retur otomatis mengembalikan stok ke gudang asal, dan bila order-nya kredit, mengurangi nilai piutang terkait.
+   - **"Cetak Invoice"** (Faktur Penjualan) tersedia sejak Draft dan terbuka di tab baru.
+   - **"Tutup Sisa Order"** (hak Approval Penjualan) dipakai bila sisa barang tidak jadi dikirim. Nilai order turun menjadi sebesar barang yang sudah dikirim; piutang dikurangi, dan uang yang sudah terlanjur dibayar dicatat sebagai kas keluar "Pengembalian Penjualan". Bila belum ada barang yang dikirim, order menjadi **Batal**. Tidak bisa dibatalkan.
+2. **Surat Jalan** — daftar order yang menunggu dikirim dan seluruh surat jalan. Klik **"Kirim"** (atau **"Buat Surat Jalan"** di detail order), isi **qty kirim** per produk — boleh sebagian, mis. 50 dari 100 — tanggal, tujuan (**Kirim ke Proyek** / **Ambil di Gudang**), dan armada, lalu **"Simpan & Cetak"**.
+   - **Stok berkurang saat itu juga** sebesar qty yang dikirim, dan boleh minus (dengan peringatan). Sisanya dikirim lewat surat jalan berikutnya.
+   - **"Cetak Ulang"** tidak mengurangi stok lagi.
+   - **"Batalkan"** (bawaan Owner & Admin) mengembalikan stok. Tidak bisa bila barangnya sudah ada yang diretur.
+3. **Piutang Pelanggan** — daftar piutang dari order kredit beserta sisa & jatuh tempo (tenggat yang lewat ditandai "Telat"). Buka salah satu untuk **mencatat pembayaran** (bisa dicicil) — status berubah otomatis dari Belum Lunas → Lunas Sebagian → Lunas.
+4. **Retur Penjualan** — dari halaman detail order yang barangnya sudah dikirim, tombol **"Buat Retur"** menampilkan tiap produk beserta sisa qty yang boleh diretur (qty yang sudah dikirim dikurangi retur sebelumnya). Retur otomatis mengembalikan stok ke gudang asal, dan bila order-nya kredit, mengurangi nilai piutang terkait.
 
 ## Persediaan
 
 Menu *Persediaan* berisi empat halaman:
 
-1. **Kartu Stok** — saldo stok terkini milik perusahaan aktif per gudang per produk (dengan penanda "Stok Menipis" bila sudah di bawah `stok_minimum` produk), dan riwayat mutasi (`Riwayat Mutasi`) yang mencatat setiap pergerakan masuk/keluar/penyesuaian lengkap dengan referensi dokumen sumbernya (no. penerimaan, no. order, no. mutasi, atau no. opname).
+1. **Kartu Stok** — saldo stok terkini milik perusahaan aktif per gudang per produk (dengan penanda "Stok Menipis" bila sudah di bawah `stok_minimum` produk), dan riwayat mutasi (`Riwayat Mutasi`) yang mencatat setiap pergerakan masuk/keluar/penyesuaian lengkap dengan referensi dokumen sumbernya (no. penerimaan, no. surat jalan, no. mutasi, atau no. opname).
 2. **Mutasi Stok** — transfer stok antar gudang. Pilih gudang asal & tujuan (harus berbeda) dan baris produk. Mutasi baru berstatus **Draft**; tombol **"Proses Mutasi"** memvalidasi stok gudang asal cukup, lalu memindahkan stok sekaligus (tercatat sebagai barang keluar di gudang asal dan barang masuk di gudang tujuan dengan nomor mutasi yang sama).
 3. **Stok Opname** — koreksi stok fisik. Pilih gudang lebih dulu, sistem menampilkan seluruh produk aktif beserta saldo sistemnya; isi hasil hitung fisik per produk (selisih terhitung otomatis di layar). Setelah disimpan, **langsung diterapkan** — tidak ada tahap draft — hanya produk yang selisihnya bukan nol yang mengubah saldo stok & tercatat di kartu stok sebagai "penyesuaian".
 

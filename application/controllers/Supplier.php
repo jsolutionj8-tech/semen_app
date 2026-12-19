@@ -9,13 +9,26 @@ class Supplier extends Auth_Controller {
 		$this->load->model('Supplier_model');
 	}
 
+	/** Nomor telepon supplier hanya boleh dilihat & diisi oleh role Owner. */
+	private function _boleh_lihat_telepon()
+	{
+		return ($this->current_user['role_slug'] ?? '') === 'owner';
+	}
+
 	public function index()
 	{
 		$this->require_permission('supplier', 'view');
 
 		$keyword = $this->input->get('q');
-		$data['supplier'] = $this->Supplier_model->get_all($keyword, array('kode', 'nama', 'alamat', 'telepon'));
-		$data['keyword']  = $keyword;
+		$lihat_telepon = $this->_boleh_lihat_telepon();
+
+		// Selain owner, telepon juga tidak ikut dicari supaya nomornya tidak bisa ditebak lewat pencarian.
+		$kolom_cari = array('kode', 'nama', 'alamat');
+		if ($lihat_telepon) $kolom_cari[] = 'telepon';
+
+		$data['supplier']      = $this->Supplier_model->get_all($keyword, $kolom_cari);
+		$data['keyword']       = $keyword;
+		$data['lihat_telepon'] = $lihat_telepon;
 
 		$this->render('supplier/index', $data);
 	}
@@ -30,15 +43,16 @@ class Supplier extends Auth_Controller {
 
 			if ($this->form_validation->run())
 			{
-				$this->Supplier_model->insert(array(
+				$simpan = array(
 					'kode'           => $this->Supplier_model->generate_kode(),
 					'nama'           => $this->input->post('nama'),
 					'tipe'           => $this->input->post('tipe'),
 					'alamat'         => $this->input->post('alamat'),
-					'telepon'        => $this->input->post('telepon'),
 					'contact_person' => $this->input->post('contact_person'),
 					'status'         => $this->input->post('status') ? 'active' : 'inactive',
-				));
+				);
+				if ($this->_boleh_lihat_telepon()) $simpan['telepon'] = $this->input->post('telepon');
+				$this->Supplier_model->insert($simpan);
 
 				$this->auth->log('Menambah supplier: ' . $this->input->post('nama'));
 				$this->session->set_flashdata('success', 'Supplier berhasil ditambahkan.');
@@ -48,6 +62,7 @@ class Supplier extends Auth_Controller {
 
 		$data['supplier'] = null;
 		$data['kode']     = $this->Supplier_model->generate_kode();
+		$data['lihat_telepon'] = $this->_boleh_lihat_telepon();
 		$this->render('supplier/form', $data);
 	}
 
@@ -64,15 +79,17 @@ class Supplier extends Auth_Controller {
 
 			if ($this->form_validation->run())
 			{
-				$this->Supplier_model->update($id, array(
+				// Selain owner, telepon yang tersimpan tidak disentuh.
+				$simpan = array(
 					'nama'           => $this->input->post('nama'),
 					'tipe'           => $this->input->post('tipe'),
 					'alamat'         => $this->input->post('alamat'),
-					'telepon'        => $this->input->post('telepon'),
 					'contact_person' => $this->input->post('contact_person'),
 					'status'         => $this->input->post('status') ? 'active' : 'inactive',
 					'updated_at'     => date('Y-m-d H:i:s'),
-				));
+				);
+				if ($this->_boleh_lihat_telepon()) $simpan['telepon'] = $this->input->post('telepon');
+				$this->Supplier_model->update($id, $simpan);
 
 				$this->auth->log('Mengubah supplier: ' . $this->input->post('nama'));
 				$this->session->set_flashdata('success', 'Supplier berhasil diperbarui.');
@@ -82,6 +99,7 @@ class Supplier extends Auth_Controller {
 
 		$data['supplier'] = $supplier;
 		$data['kode']     = $supplier->kode;
+		$data['lihat_telepon'] = $this->_boleh_lihat_telepon();
 		$this->render('supplier/form', $data);
 	}
 

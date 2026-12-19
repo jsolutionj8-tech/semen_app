@@ -3,7 +3,7 @@
 <head>
 	<meta charset="utf-8">
 	<meta name="viewport" content="width=device-width, initial-scale=1">
-	<title>Surat Jalan <?= html_escape($so->no_so) ?></title>
+	<title>Surat Jalan <?= html_escape($sj->no_sj) ?></title>
 	<style>
 		body{font-family: Arial, Helvetica, sans-serif; color:#1c2b39; margin:2rem; font-size:14px;}
 		.doc-head{display:flex; justify-content:space-between; align-items:flex-start; border-bottom:3px solid #e8710a; padding-bottom:1rem; margin-bottom:1.5rem;}
@@ -21,11 +21,21 @@
 		.signatures div{flex:1; font-size:.82rem;}
 		.sign-space{height:60px;}
 		.tujuan-badge{display:inline-block; margin:.2rem 0 .3rem; padding:.1rem .6rem; border:2px solid #1c2b39; font-weight:bold; font-size:.75rem; letter-spacing:.05em;}
-		.print-bar{margin-top:1.5rem;}
+		.print-bar{margin-bottom:1.5rem; padding:.75rem 1rem; background:#f4f6f9; border-radius:6px;}
+		.print-bar p{margin:0 0 .6rem;}
+		.print-bar .warn{color:#b02a37;}
+		.print-bar .ok{color:#146c43;}
 		@media print { .print-bar{display:none;} body{margin:0;} }
 	</style>
 </head>
 <body>
+	<div class="print-bar">
+		<?php if ($this->session->flashdata('success')): ?><p class="ok"><?= $this->session->flashdata('success') ?></p><?php endif; ?>
+		<?php if ($this->session->flashdata('error')): ?><p class="warn"><?= $this->session->flashdata('error') ?></p><?php endif; ?>
+		<button onclick="window.print()">Cetak / Simpan sebagai PDF</button>
+		<?php if (has_permission('sales_order', 'view')): ?><a href="<?= site_url('sales-order/view/' . $sj->so_id) ?>" style="margin-left:1rem;">Kembali ke Order</a><?php endif; ?>
+	</div>
+
 	<div class="doc-head">
 		<div>
 			<div class="brand"><?= html_escape($company->nama_lengkap ?: $company->nama) ?></div>
@@ -37,44 +47,46 @@
 		</div>
 		<div class="doc-meta">
 			<h1>SURAT JALAN</h1>
-			<div class="tujuan-badge"><?= $tujuan === 'gudang' ? 'AMBIL DI GUDANG' : 'KIRIM KE PROYEK' ?></div>
-			<div><?= html_escape($so->no_so) ?></div>
-			<div><?= format_tanggal($so->tanggal) ?></div>
+			<div class="tujuan-badge"><?= $sj->tujuan === 'gudang' ? 'AMBIL DI GUDANG' : 'KIRIM KE PROYEK' ?></div>
+			<div><strong><?= html_escape($sj->no_sj) ?></strong></div>
+			<div>No. Order: <?= html_escape($sj->no_so) ?></div>
+			<?php if ($sj->no_po): ?><div>No. PO: <?= html_escape($sj->no_po) ?></div><?php endif; ?>
+			<div><?= format_tanggal($sj->tanggal) ?></div>
 		</div>
 	</div>
 
 	<div class="parties">
 		<div>
 			<b>Kepada</b>
-			<?= html_escape($so->pelanggan_nama) ?><br>
-			<?php if ($so->pelanggan_cp): ?>Penerima: <?= html_escape($so->pelanggan_cp) ?><br><?php endif; ?>
-			<?= html_escape($so->pelanggan_telepon) ?>
+			<?= html_escape($sj->pelanggan_nama) ?><br>
+			<?php if ($sj->pelanggan_cp): ?>Penerima: <?= html_escape($sj->pelanggan_cp) ?><br><?php endif; ?>
+			<?= html_escape($sj->pelanggan_telepon) ?>
 		</div>
-		<?php if ($tujuan === 'proyek'): ?>
+		<?php if ($sj->tujuan === 'proyek'): ?>
 		<div>
 			<b>Dikirim Ke Proyek</b>
-			<?= nl2br(html_escape($alamat_proyek)) ?>
+			<?= nl2br(html_escape($sj->alamat_proyek)) ?>
 		</div>
 		<div>
 			<b>Dikirim Dari</b>
-			<?= html_escape($so->gudang_nama) ?><br>
-			<?= nl2br(html_escape($so->gudang_alamat)) ?>
+			<?= html_escape($sj->gudang_nama) ?><br>
+			<?= nl2br(html_escape($sj->gudang_alamat)) ?>
 		</div>
 		<?php else: ?>
 		<div>
 			<b>Diambil Di Gudang</b>
-			<?= html_escape($so->gudang_nama) ?><br>
-			<?= nl2br(html_escape($so->gudang_alamat)) ?>
+			<?= html_escape($sj->gudang_nama) ?><br>
+			<?= nl2br(html_escape($sj->gudang_alamat)) ?>
 		</div>
 		<?php endif; ?>
 		<div>
-			<b><?= $tujuan === 'gudang' ? 'Kendaraan Pengambil' : 'Armada' ?></b>
-			<?php if ($tujuan === 'gudang'): ?>
+			<b><?= $sj->tujuan === 'gudang' ? 'Kendaraan Pengambil' : 'Armada' ?></b>
+			<?php if ($sj->tujuan === 'gudang'): ?>
 			No. Polisi: ....................<br>
 			Pengemudi: ....................
-			<?php elseif (!empty($so->nama_kendaraan)): ?>
-			<?= html_escape($so->nama_kendaraan) ?> &mdash; <?= html_escape($so->plat_nomor) ?><br>
-			Sopir: <?= html_escape($so->nama_sopir) ?>
+			<?php elseif (!empty($sj->nama_kendaraan)): ?>
+			<?= html_escape($sj->nama_kendaraan) ?> &mdash; <?= html_escape($sj->plat_nomor) ?><br>
+			Sopir: <?= html_escape($sj->nama_sopir) ?>
 			<?php else: ?>
 			&mdash;
 			<?php endif; ?>
@@ -97,12 +109,15 @@
 
 	<div class="signatures">
 		<div>Pengirim<div class="sign-space"></div>( &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; )</div>
-		<div><?= $tujuan === 'gudang' ? 'Pengambil' : 'Sopir' ?><div class="sign-space"></div>( &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; )</div>
+		<div><?= $sj->tujuan === 'gudang' ? 'Pengambil' : 'Sopir' ?><div class="sign-space"></div>( &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; )</div>
 		<div>Penerima<div class="sign-space"></div>( &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; )</div>
 	</div>
-
-	<div class="print-bar">
-		<button onclick="window.print()">Cetak / Simpan sebagai PDF</button>
-	</div>
+	<?php if ($baru): ?>
+	<script>
+	// Buka dialog cetak sekali saja setelah disimpan (refresh tidak mengulang).
+	history.replaceState(null, '', location.pathname);
+	window.addEventListener('load', function () { setTimeout(function () { window.print(); }, 300); });
+	</script>
+	<?php endif; ?>
 </body>
 </html>

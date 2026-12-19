@@ -12,7 +12,7 @@
 	<div class="card-body">
 		<form method="get" class="row g-2 mb-3">
 			<div class="col-sm-4">
-				<input type="text" name="q" class="form-control" placeholder="Cari kode / nama / alamat / telepon..." value="<?= html_escape($keyword) ?>">
+				<input type="text" name="q" class="form-control" placeholder="Cari kode / nama / alamat<?= $lihat_telepon ? ' / telepon' : '' ?>..." value="<?= html_escape($keyword) ?>">
 			</div>
 			<div class="col-auto">
 				<button type="submit" class="btn btn-outline-secondary"><i class="bi bi-search"></i> Cari</button>
@@ -26,7 +26,7 @@
 						<th>Kode</th>
 						<th>Nama</th>
 						<th>Tipe</th>
-						<th>Telepon</th>
+						<?php if ($lihat_telepon): ?><th>Telepon</th><?php endif; ?>
 						<th>Contact Person</th>
 						<th>Status</th>
 						<th class="text-end">Aksi</th>
@@ -34,13 +34,13 @@
 				</thead>
 				<tbody>
 				<?php if (empty($supplier)): ?>
-					<tr><td colspan="7" class="text-center text-muted py-4">Belum ada data supplier.</td></tr>
+					<tr><td colspan="<?= $lihat_telepon ? 7 : 6 ?>" class="text-center text-muted py-4">Belum ada data supplier.</td></tr>
 				<?php else: foreach ($supplier as $row): ?>
 					<tr>
 						<td><?= html_escape($row->kode) ?></td>
 						<td><?= html_escape($row->nama) ?></td>
 						<td class="text-capitalize"><?= html_escape($row->tipe) ?></td>
-						<td><?= html_escape($row->telepon) ?></td>
+						<?php if ($lihat_telepon): ?><td><?= html_escape($row->telepon) ?></td><?php endif; ?>
 						<td><?= html_escape($row->contact_person) ?></td>
 						<td><?= status_badge($row->status) ?></td>
 						<td class="text-end">

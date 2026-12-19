@@ -89,14 +89,14 @@ class Retur_penjualan extends Auth_Controller {
 
 			if (empty($items))
 			{
-				$this->session->set_flashdata('error', 'Isi jumlah barang yang diretur (tidak boleh melebihi sisa yang bisa diretur).');
+				$this->session->set_flashdata('error', 'Isi jumlah barang yang diretur (hanya barang yang sudah dikirim, tidak melebihi sisa yang bisa diretur).');
 			}
 		}
 
 		$items = $this->SalesOrder_model->get_items($so_id);
 		foreach ($items as $item)
 		{
-			$item->sisa = $item->qty - $item->qty_retur;
+			$item->sisa = $item->qty_kirim - $item->qty_retur;
 		}
 
 		$data['so']    = $so;
