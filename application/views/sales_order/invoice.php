@@ -8,10 +8,14 @@
 	$syarat = array('tunai' => 'C.O.D', 'transfer' => 'Transfer', 'kredit' => 'Kredit 30 Hari');
 	$ppn_label = rtrim(rtrim(number_format($rincian['ppn_persen'], 2, ',', ''), '0'), ',');
 
-	// Rekening tujuan: yang tersimpan di order (transfer), atau rekening perusahaan.
-	$rek_bank = $so->bank_no_rekening ? $so->bank_nama : $company->nama_bank;
-	$rek_no   = $so->bank_no_rekening ?: $company->no_rekening;
-	$rek_an   = $so->bank_no_rekening ? $so->bank_atas_nama : $company->nama_pemilik_rekening;
+	// Rekening tujuan: yang dipilih di order, atau semua rekening perusahaan.
+	if ($so->bank_no_rekening)
+	{
+		$rekening = array((object) array('nama_bank' => $so->bank_nama, 'no_rekening' => $so->bank_no_rekening, 'nama_pemilik' => $so->bank_atas_nama));
+	}
+	$rek_teks = array_map(function ($r) {
+		return html_escape($r->nama_bank . ' ' . $r->no_rekening . ($r->nama_pemilik ? ' a.n. ' . $r->nama_pemilik : ''));
+	}, $rekening);
 ?><!doctype html>
 <html lang="id">
 <head>
@@ -132,7 +136,7 @@
 		<div>
 			<div class="ket">
 				<p>Keterangan :</p>
-				<p>Ditransfer ke No Rek: <?= $rek_no ? html_escape(trim($rek_bank . ' ' . $rek_no) . ($rek_an ? ' a.n. ' . $rek_an : '')) : '' ?></p>
+				<p>Ditransfer ke No Rek: <?= count($rek_teks) > 1 ? '<br>' : '' ?><?= implode('<br>', $rek_teks) ?></p>
 				<?php if (!empty($so->catatan)): ?><p><?= nl2br(html_escape($so->catatan)) ?></p><?php endif; ?>
 			</div>
 			<div class="sign">

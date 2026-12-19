@@ -44,10 +44,10 @@
 						<td><?= html_escape($row->telepon) ?></td>
 						<td><?= html_escape($row->npwp) ?></td>
 						<td>
-							<?php if ($row->no_rekening): ?>
-							<div><?= html_escape($row->nama_bank) ?> <span class="fw-semibold"><?= html_escape($row->no_rekening) ?></span></div>
-							<div class="small text-muted">a.n. <?= html_escape($row->nama_pemilik_rekening) ?></div>
-							<?php else: ?><span class="text-muted">-</span><?php endif; ?>
+							<?php if (!empty($rekening[$row->id])): foreach ($rekening[$row->id] as $r): ?>
+							<div><?= html_escape($r->nama_bank) ?> <span class="fw-semibold"><?= html_escape($r->no_rekening) ?></span></div>
+							<?php if ($r->nama_pemilik): ?><div class="small text-muted mb-1">a.n. <?= html_escape($r->nama_pemilik) ?></div><?php endif; ?>
+							<?php endforeach; else: ?><span class="text-muted">-</span><?php endif; ?>
 						</td>
 						<td><?= status_badge($row->status) ?></td>
 						<td class="text-end">

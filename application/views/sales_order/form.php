@@ -40,32 +40,28 @@
 						<option value="kredit" <?= $jb === 'kredit' ? 'selected' : '' ?>>Kredit / Tempo</option>
 					</select>
 				</div>
+				<?php if ($rekening): ?>
+				<div class="col-md-8" id="rekeningBox"<?= $jb === 'tunai' ? ' hidden' : '' ?>>
+					<label class="form-label">Rekening Tujuan Transfer <span class="text-muted small" id="rekOpsional"<?= $jb === 'kredit' ? '' : ' hidden' ?>>(opsional)</span></label>
+					<select name="rekening_id" id="rekeningId" class="form-select"<?= $jb === 'transfer' ? ' required' : '' ?>>
+						<option value="">-- Pilih Rekening --</option>
+						<?php foreach ($rekening as $r): ?>
+						<option value="<?= $r->id ?>" <?= (int) $r->id === $rekening_id ? 'selected' : '' ?>><?= html_escape($r->nama_bank . ' ' . $r->no_rekening . ($r->nama_pemilik ? ' a.n. ' . $r->nama_pemilik : '')) ?></option>
+						<?php endforeach; ?>
+					</select>
+					<?php if (!$rekening_id && !empty($so->bank_no_rekening)): ?>
+					<div class="form-text text-danger">Rekening sebelumnya (<?= html_escape($so->bank_nama . ' ' . $so->bank_no_rekening) ?>) sudah tidak ada di Master Perusahaan. Pilih ulang.</div>
+					<?php endif; ?>
+					<div class="form-text">Tercetak di invoice. Untuk Kredit, bila dikosongkan semua rekening perusahaan dicetak.</div>
+				</div>
+				<?php else: ?>
 				<div class="col-12" id="rekeningBox"<?= $jb === 'transfer' ? '' : ' hidden' ?>>
-					<?php if ($rekening): ?>
-					<div class="border rounded p-3 bg-light">
-						<div class="small text-muted mb-2"><i class="bi bi-bank"></i> Rekening tujuan transfer (dari Master Perusahaan)</div>
-						<div class="row g-3">
-							<div class="col-md-4">
-								<label class="form-label">Nama Bank</label>
-								<input type="text" class="form-control" value="<?= html_escape($rekening->nama_bank) ?>" readonly>
-							</div>
-							<div class="col-md-4">
-								<label class="form-label">No. Rekening Tujuan</label>
-								<input type="text" class="form-control" value="<?= html_escape($rekening->no_rekening) ?>" readonly>
-							</div>
-							<div class="col-md-4">
-								<label class="form-label">Nama Pemilik Rekening</label>
-								<input type="text" class="form-control" value="<?= html_escape($rekening->nama_pemilik_rekening) ?>" readonly>
-							</div>
-						</div>
-					</div>
-					<?php else: ?>
 					<div class="alert alert-warning mb-0">
 						<i class="bi bi-exclamation-triangle"></i> Rekening bank perusahaan <strong><?= html_escape($current_user['company_nama']) ?></strong> belum diisi.
-						Isi dulu Nama Bank dan No. Rekening di <strong>Pengguna &amp; Hak Akses &rarr; Master Perusahaan</strong> sebelum memakai jenis bayar Transfer.
+						Isi dulu di <strong>Pengguna &amp; Hak Akses &rarr; Master Perusahaan</strong> sebelum memakai jenis bayar Transfer.
 					</div>
-					<?php endif; ?>
 				</div>
+				<?php endif; ?>
 				<div class="col-md-4">
 					<label class="form-label">No. PO Pelanggan <span class="text-muted small">(opsional)</span></label>
 					<input type="text" name="no_po" class="form-control" maxlength="50" value="<?= html_escape($so->no_po ?? '') ?>">
@@ -231,7 +227,13 @@
 
 	var jenisBayar = document.getElementById('jenisBayar');
 	jenisBayar.addEventListener('change', function () {
-		document.getElementById('rekeningBox').hidden = jenisBayar.value !== 'transfer';
+		var jb  = jenisBayar.value;
+		var rek = document.getElementById('rekeningId');
+		document.getElementById('rekeningBox').hidden = rek ? jb === 'tunai' : jb !== 'transfer';
+		if (rek) {
+			rek.required = jb === 'transfer';
+			document.getElementById('rekOpsional').hidden = jb !== 'kredit';
+		}
 	});
 
 	if (!body.querySelector('.item-row')) {

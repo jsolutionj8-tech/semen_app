@@ -271,7 +271,7 @@ ol.steps>li,ul>li{margin:3px 0}
 	<ol class="steps">
 		<li>Klik <span class="btn">+ Buat Order</span>.</li>
 		<li>Isi <b>Tanggal</b>, pilih <b>Pelanggan</b> dan <b>Gudang Sumber</b> (gudang asal barang).</li>
-		<li>Pilih <b>Jenis Bayar</b>: <b>Tunai</b>, <b>Transfer</b>, atau <b>Kredit/Tempo</b>. Jika memilih <b>Transfer</b>, rekening tujuan (Nama Bank, No. Rekening, Nama Pemilik) tampil otomatis dari Master Perusahaan dan tidak perlu diketik.</li>
+		<li>Pilih <b>Jenis Bayar</b>: <b>Tunai</b>, <b>Transfer</b>, atau <b>Kredit/Tempo</b>. Jika memilih <b>Transfer</b>, pilih <b>Rekening Tujuan Transfer</b> dari daftar rekening perusahaan. Untuk <b>Kredit/Tempo</b> rekening boleh dikosongkan; semua rekening perusahaan akan tercetak di invoice.</li>
 		<li>Isi <b>No. PO Pelanggan</b> dan pilih <b>Armada Pengiriman</b> (keduanya opsional).</li>
 		<li>Tambahkan baris produk dan isi <b>Qty</b>. <b>Harga Jual</b> otomatis terisi dari master produk dan bisa diubah. Isi <b>Diskon (Rp)</b> per baris bila ada; <b>Total Harga</b> = Qty × Harga − Diskon.</li>
 		<li>Di bawah tabel, isi <b>PPN (%)</b> bila order kena PPN (bawaan 0) dan <b>Biaya Lain-lain</b> bila ada (mis. ongkos kirim). Ringkasan Sub Total, Diskon, PPN, Biaya Lain-lain, dan Total dihitung otomatis.</li>
@@ -287,7 +287,7 @@ ol.steps>li,ul>li{margin:3px 0}
 	</ul>
 	<figure><img data-shot="so-view" alt="Detail order penjualan"><figcaption>Detail Order Penjualan</figcaption></figure>
 	<h4>Mencetak Invoice</h4>
-	<p><span class="btn">Cetak Invoice</span> (Faktur Penjualan) sudah bisa dicetak sejak order masih Draft. Faktur memuat kode barang, diskon, PPN, biaya lain-lain, total terbilang, No. PO pelanggan, dan rekening tujuan transfer dari Master Perusahaan. Halaman cetak terbuka di tab baru. Tekan <kbd>Ctrl</kbd> + <kbd>P</kbd> untuk mencetak, atau pilih "Simpan sebagai PDF". Kop dokumen memakai data perusahaan dari Master Perusahaan.</p>
+	<p><span class="btn">Cetak Invoice</span> (Faktur Penjualan) sudah bisa dicetak sejak order masih Draft. Faktur memuat kode barang, diskon, PPN, biaya lain-lain, total terbilang, No. PO pelanggan, dan rekening tujuan transfer yang dipilih di order. Halaman cetak terbuka di tab baru. Tekan <kbd>Ctrl</kbd> + <kbd>P</kbd> untuk mencetak, atau pilih "Simpan sebagai PDF". Kop dokumen memakai data perusahaan dari Master Perusahaan.</p>
 	<figure><img data-shot="invoice" alt="Cetak invoice"><figcaption>Invoice</figcaption></figure>
 	<h4>Menutup sisa order</h4>
 	<p>Jika sisa barang tidak jadi dikirim, user dengan hak Approval Penjualan bisa klik <span class="btn">Tutup Sisa Order</span> di detail order dan mengisi alasannya.</p>
@@ -501,7 +501,7 @@ ol.steps>li,ul>li{margin:3px 0}
 		<li><b>Kode</b>: maksimal 5 huruf, dipakai sebagai awalan nomor dokumen.</li>
 		<li><b>Nama Singkat</b>: tampil di menu.</li>
 		<li>Nama Lengkap, Alamat, Telepon, Email, dan NPWP: tercetak di kop invoice, surat jalan, dan laporan.</li>
-		<li><b>Rekening Bank</b>: Nama Bank, No. Rekening, dan Nama Pemilik Rekening (atas nama).</li>
+		<li><b>Rekening Bank</b>: Nama Bank, No. Rekening, dan Nama Pemilik Rekening (atas nama). Bisa lebih dari satu: klik <span class="btn">+ Tambah Rekening</span> untuk menambah baris, tombol silang untuk menghapus.</li>
 	</ul>
 	<p>Perusahaan tidak bisa dihapus. Gunakan saklar <b>Aktif</b> untuk menonaktifkannya. Perubahan kode hanya berlaku untuk dokumen baru.</p>
 	<figure><img data-shot="company" alt="Daftar perusahaan"><figcaption>Daftar perusahaan</figcaption></figure>

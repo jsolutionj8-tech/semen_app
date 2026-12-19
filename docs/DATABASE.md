@@ -134,7 +134,9 @@ Sumber kebenaran: [`database/07_multi_company.sql`](../database/07_multi_company
 
 Tabel detail (`*_items`, `pembayaran_*`) tidak diberi `company_id` — kepemilikannya mengikuti header-nya, dan header selalu diambil lewat query yang sudah di-scope.
 
-**`companies`** — master perusahaan. `kode` (maks. 5 karakter, unik) dipakai sebagai awalan nomor dokumen; `nama` = nama singkat di aplikasi; `nama_lengkap`, `alamat`, `telepon`, `npwp` dipakai di kop invoice/surat jalan dan laporan; `nama_bank`, `no_rekening`, `nama_pemilik_rekening` = rekening bank perusahaan. Perusahaan tidak bisa dihapus (menjadi pemilik data transaksi), cukup dinonaktifkan.
+**`companies`** — master perusahaan. `kode` (maks. 5 karakter, unik) dipakai sebagai awalan nomor dokumen; `nama` = nama singkat di aplikasi; `nama_lengkap`, `alamat`, `telepon`, `npwp` dipakai di kop invoice/surat jalan dan laporan. Kolom `nama_bank`, `no_rekening`, `nama_pemilik_rekening` adalah peninggalan lama dan tidak dipakai lagi (lihat `company_rekening`). Perusahaan tidak bisa dihapus (menjadi pemilik data transaksi), cukup dinonaktifkan.
+
+**`company_rekening`** — rekening bank perusahaan, boleh banyak per perusahaan (`company_id`, `nama_bank`, `no_rekening`, `nama_pemilik`); lihat [`database/13_rekening_perusahaan_banyak.sql`](../database/13_rekening_perusahaan_banyak.sql). Rekening yang dipilih di order penjualan disalin ke `sales_orders.bank_*`, bukan direferensikan.
 
 **`user_companies`** — akses user ke perusahaan beserta **role per perusahaan** (`user_id`, `company_id`, `role_id`, unik per pasangan user+PT). Satu staf bisa menjadi Kasir di CV MBI sekaligus Gudang di PT ANS.
 

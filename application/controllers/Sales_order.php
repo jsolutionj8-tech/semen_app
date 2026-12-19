@@ -115,6 +115,7 @@ class Sales_order extends Auth_Controller {
 		$data['so']        = $this->input->method() === 'post' ? (object) $this->_header() : null;
 		$data['items']     = $this->_items_for_form($items);
 		$data['rekening']  = $this->_rekening_perusahaan();
+		$data['rekening_id'] = $this->_rekening_terpilih($data['rekening'], $data['so']);
 		$data['pelanggans']= $this->Pelanggan_model->get_all();
 		$data['gudangs']   = $this->Gudang_model->get_all();
 		$data['armadas']   = $this->Armada_model->get_all();
@@ -164,6 +165,7 @@ class Sales_order extends Auth_Controller {
 		$data['so']        = $items === null ? $so : (object) array_merge((array) $so, $this->_header());
 		$data['items']     = $items === null ? $this->SalesOrder_model->get_items($id) : $this->_items_for_form($items);
 		$data['rekening']  = $this->_rekening_perusahaan();
+		$data['rekening_id'] = $this->_rekening_terpilih($data['rekening'], $data['so']);
 		$data['pelanggans']= $this->Pelanggan_model->get_all();
 		$data['gudangs']   = $this->Gudang_model->get_all();
 		$data['armadas']   = $this->Armada_model->get_all();
@@ -285,6 +287,7 @@ class Sales_order extends Auth_Controller {
 		$data['items']   = array_filter($this->SalesOrder_model->get_items($id), function ($i) { return $i->qty > 0; });
 		$data['rincian'] = $this->SalesOrder_model->rincian($id);
 		$data['company'] = $this->_company($so);
+		$data['rekening'] = $this->Company_model->get_rekening($so->company_id);
 
 		$this->load->view('sales_order/invoice', $data);
 	}
@@ -296,7 +299,7 @@ class Sales_order extends Auth_Controller {
 		return $this->Company_model->get($so->company_id);
 	}
 
-	/** Kolom header order dari form (termasuk rekening tujuan bila transfer). */
+	/** Kolom header order dari form (termasuk rekening tujuan transfer). */
 	private function _header()
 	{
 		return array_merge(array(
@@ -337,49 +340,84 @@ class Sales_order extends Auth_Controller {
 		return true;
 	}
 
-	/** Jenis bayar transfer hanya boleh bila rekening perusahaan sudah diisi. */
+	/**
+	 * Transfer wajib memilih rekening tujuan, kredit boleh dikosongkan.
+	 * Rekening harus milik perusahaan aktif.
+	 */
 	public function _cek_rekening($jenis_bayar)
 	{
-		if ($jenis_bayar !== 'transfer')
+		if (!in_array($jenis_bayar, array('transfer', 'kredit'), true))
 		{
 			return true;
 		}
 
-		if (!$this->_rekening_perusahaan())
+		$error = null;
+		if ($jenis_bayar === 'transfer' && !$this->_rekening_perusahaan())
 		{
-			$this->form_validation->set_message('_cek_rekening', 'Jenis bayar Transfer belum bisa dipakai: rekening bank perusahaan ini belum diisi di Master Perusahaan.');
+			$error = 'Jenis bayar Transfer belum bisa dipakai: rekening bank perusahaan ini belum diisi di Master Perusahaan.';
+		}
+		elseif (!$this->_rekening_dipilih() && ($jenis_bayar === 'transfer' || $this->input->post('rekening_id')))
+		{
+			$error = 'Pilih rekening tujuan transfer.';
+		}
+
+		if ($error)
+		{
+			$this->form_validation->set_message('_cek_rekening', $error);
 			return false;
 		}
 		return true;
 	}
 
-	/**
-	 * Rekening bank perusahaan aktif dari Master Perusahaan, atau null bila
-	 * nama bank / no. rekening belum diisi.
-	 */
+	/** Semua rekening bank perusahaan aktif dari Master Perusahaan. */
 	private function _rekening_perusahaan()
 	{
 		$this->load->model('Company_model');
-		$c = $this->Company_model->get(active_company_id());
-		if (!$c || !$c->nama_bank || !$c->no_rekening)
+		return $this->Company_model->get_rekening(active_company_id());
+	}
+
+	/** Rekening yang dipilih di form, atau null bila kosong / bukan milik perusahaan aktif. */
+	private function _rekening_dipilih()
+	{
+		$id = $this->input->post('rekening_id');
+		foreach ($this->_rekening_perusahaan() as $r)
 		{
-			return null;
+			if ((string) $r->id === $id) return $r;
 		}
-		return $c;
+		return null;
 	}
 
 	/**
-	 * Kolom rekening tujuan untuk disalin ke order: diisi dari Master
-	 * Perusahaan bila jenis bayar transfer, dikosongkan bila bukan.
+	 * Kolom rekening tujuan untuk disalin ke order, supaya invoice lama
+	 * tidak berubah walau rekening di Master Perusahaan diganti.
 	 */
 	private function _rekening_tujuan()
 	{
-		$rek = $this->input->post('jenis_bayar') === 'transfer' ? $this->_rekening_perusahaan() : null;
+		$rek = in_array($this->input->post('jenis_bayar'), array('transfer', 'kredit'), true) ? $this->_rekening_dipilih() : null;
 		return array(
 			'bank_nama'        => $rek ? $rek->nama_bank : null,
 			'bank_no_rekening' => $rek ? $rek->no_rekening : null,
-			'bank_atas_nama'   => $rek ? ($rek->nama_pemilik_rekening ?: null) : null,
+			'bank_atas_nama'   => $rek ? ($rek->nama_pemilik ?: null) : null,
 		);
+	}
+
+	/** Id rekening yang terpilih saat form dibuka (0 = belum ada). */
+	private function _rekening_terpilih($rekening, $so)
+	{
+		if ($this->input->method() === 'post')
+		{
+			return (int) $this->input->post('rekening_id');
+		}
+		if ($so && $so->bank_no_rekening)
+		{
+			foreach ($rekening as $r)
+			{
+				if ($r->no_rekening === $so->bank_no_rekening && $r->nama_bank === $so->bank_nama) return (int) $r->id;
+			}
+			return 0; // rekening di order sudah diubah/dihapus dari master
+		}
+		// order kredit yang sengaja dikosongkan tetap kosong
+		return count($rekening) === 1 && !($so && $so->jenis_bayar === 'kredit') ? (int) $rekening[0]->id : 0;
 	}
 
 	private function _collect_items()

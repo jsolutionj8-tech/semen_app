@@ -12,7 +12,7 @@ $bisa_tutup = $so->status === 'selesai' && $total_sisa > 0 && has_permission('ap
 <div class="page-header">
 	<div>
 		<h4><?= html_escape($so->no_so) ?> <?= so_status_badge($so->status) ?><?php if ($so->status === 'selesai'): ?> <?= kirim_status_badge($total_qty, $total_kirim) ?><?php endif; ?></h4>
-		<div class="text-muted"><?= format_tanggal($so->tanggal) ?> &middot; <?= html_escape($so->pelanggan_nama) ?> &middot; <span class="text-capitalize"><?= html_escape($so->jenis_bayar) ?></span><?php if ($so->jenis_bayar === 'transfer' && $so->bank_no_rekening): ?> ke <?= html_escape($so->bank_nama . ' ' . $so->bank_no_rekening) ?><?= $so->bank_atas_nama ? ' a.n. ' . html_escape($so->bank_atas_nama) : '' ?><?php endif; ?> &middot; dari <?= html_escape($so->gudang_nama) ?></div>
+		<div class="text-muted"><?= format_tanggal($so->tanggal) ?> &middot; <?= html_escape($so->pelanggan_nama) ?> &middot; <span class="text-capitalize"><?= html_escape($so->jenis_bayar) ?></span><?php if ($so->bank_no_rekening): ?><?= $so->jenis_bayar === 'kredit' ? ', transfer' : '' ?> ke <?= html_escape($so->bank_nama . ' ' . $so->bank_no_rekening) ?><?= $so->bank_atas_nama ? ' a.n. ' . html_escape($so->bank_atas_nama) : '' ?><?php endif; ?> &middot; dari <?= html_escape($so->gudang_nama) ?></div>
 	</div>
 	<div>
 		<?php if ($so->status === 'draft' && has_permission('sales_order', 'edit')): ?>

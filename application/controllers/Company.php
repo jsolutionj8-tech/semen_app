@@ -25,6 +25,7 @@ class Company extends Auth_Controller {
 
 		$keyword = $this->input->get('q');
 		$data['companies'] = $this->Company_model->get_all($keyword, array('kode', 'nama', 'nama_lengkap'));
+		$data['rekening']  = $this->Company_model->get_rekening_per_company();
 		$data['keyword']   = $keyword;
 
 		$this->render('company/index', $data);
@@ -47,7 +48,7 @@ class Company extends Auth_Controller {
 					redirect('company/add');
 				}
 
-				$this->Company_model->insert($this->_payload($kode));
+				$this->Company_model->simpan(null, $this->_payload($kode), $this->_rekening());
 				$this->_refresh_session();
 
 				$this->auth->log('Menambah perusahaan: ' . $this->input->post('nama'));
@@ -56,7 +57,8 @@ class Company extends Auth_Controller {
 			}
 		}
 
-		$data['company'] = null;
+		$data['company']  = null;
+		$data['rekening'] = $this->_rekening_for_form(array());
 		$this->render('company/form', $data);
 	}
 
@@ -88,16 +90,20 @@ class Company extends Auth_Controller {
 				}
 
 				$payload['updated_at'] = date('Y-m-d H:i:s');
-				$this->Company_model->update($id, $payload);
+				$this->Company_model->simpan($id, $payload, $this->_rekening());
 				$this->_refresh_session();
 
 				$this->auth->log('Mengubah perusahaan: ' . $this->input->post('nama'));
 				$this->session->set_flashdata('success', 'Perusahaan berhasil diperbarui.');
 				redirect('company');
 			}
+
+			// validasi gagal: isian user jangan hilang
+			$company = (object) array_merge((array) $company, $this->_payload($this->input->post('kode')));
 		}
 
-		$data['company'] = $company;
+		$data['company']  = $company;
+		$data['rekening'] = $this->_rekening_for_form($this->Company_model->get_rekening($id));
 		$this->render('company/form', $data);
 	}
 
@@ -111,11 +117,80 @@ class Company extends Auth_Controller {
 			'telepon'      => $this->input->post('telepon') ?: null,
 			'email'        => $this->input->post('email') ?: null,
 			'npwp'         => $this->input->post('npwp') ?: null,
-			'nama_bank'    => $this->input->post('nama_bank') ?: null,
-			'no_rekening'  => $this->input->post('no_rekening') ?: null,
-			'nama_pemilik_rekening' => $this->input->post('nama_pemilik_rekening') ?: null,
 			'status'       => $this->input->post('status') ? 'active' : 'inactive',
 		);
+	}
+
+	/**
+	 * Daftar rekening dari form; baris yang kosong semua diabaikan.
+	 * null bila form tidak mengirim daftar rekening.
+	 */
+	private function _rekening()
+	{
+		$bank = $this->input->post('rek_bank');
+		if (!is_array($bank))
+		{
+			return null;
+		}
+		$ids     = (array) $this->input->post('rek_id');
+		$no      = (array) $this->input->post('rek_no');
+		$pemilik = (array) $this->input->post('rek_pemilik');
+
+		$rows = array();
+		foreach ($bank as $i => $b)
+		{
+			$row = array(
+				'id'           => isset($ids[$i]) ? (int) $ids[$i] : 0,
+				'nama_bank'    => trim((string) $b),
+				'no_rekening'  => isset($no[$i]) ? trim((string) $no[$i]) : '',
+				'nama_pemilik' => isset($pemilik[$i]) ? trim((string) $pemilik[$i]) : '',
+			);
+			if ($row['nama_bank'] . $row['no_rekening'] . $row['nama_pemilik'] === '')
+			{
+				continue;
+			}
+			$row['nama_pemilik'] = $row['nama_pemilik'] === '' ? null : $row['nama_pemilik'];
+			$rows[] = $row;
+		}
+		return $rows;
+	}
+
+	/** Baris rekening untuk form: isian POST bila ada, minimal satu baris kosong. */
+	private function _rekening_for_form($tersimpan)
+	{
+		$post = $this->_rekening();
+		$rows = $post === null ? $tersimpan : array_map(function ($r) { return (object) $r; }, $post);
+		return $rows ?: array((object) array('id' => 0, 'nama_bank' => '', 'no_rekening' => '', 'nama_pemilik' => ''));
+	}
+
+	public function _cek_daftar_rekening()
+	{
+		$error = null;
+		$ada   = array();
+		foreach ($this->_rekening() ?: array() as $r)
+		{
+			$kunci = strtolower($r['nama_bank'] . '|' . preg_replace('/[^0-9a-z]/i', '', $r['no_rekening']));
+			if ($r['nama_bank'] === '' || $r['no_rekening'] === '')
+			{
+				$error = 'Nama Bank dan No. Rekening wajib diisi di setiap baris rekening.';
+			}
+			elseif (mb_strlen($r['nama_bank']) > 100 || mb_strlen($r['no_rekening']) > 50 || mb_strlen((string) $r['nama_pemilik']) > 150)
+			{
+				$error = 'Isian rekening bank terlalu panjang.';
+			}
+			elseif (isset($ada[$kunci]))
+			{
+				$error = 'Rekening ' . $r['nama_bank'] . ' ' . $r['no_rekening'] . ' diisi lebih dari satu kali.';
+			}
+			$ada[$kunci] = true;
+		}
+
+		if ($error)
+		{
+			$this->form_validation->set_message('_cek_daftar_rekening', $error);
+			return false;
+		}
+		return true;
 	}
 
 	/** Nama/kode perusahaan di topbar & dropdown ikut diperbarui. */
@@ -126,12 +201,9 @@ class Company extends Auth_Controller {
 
 	private function _validate()
 	{
-		$this->form_validation->set_rules('kode', 'Kode', 'required|trim|alpha_numeric|max_length[5]');
+		$this->form_validation->set_rules('kode', 'Kode', 'required|trim|alpha_numeric|max_length[5]|callback__cek_daftar_rekening');
 		$this->form_validation->set_rules('nama', 'Nama Singkat', 'required|trim|max_length[100]');
 		$this->form_validation->set_rules('nama_lengkap', 'Nama Lengkap', 'trim|max_length[150]');
 		$this->form_validation->set_rules('email', 'Email', 'trim|valid_email');
-		$this->form_validation->set_rules('nama_bank', 'Nama Bank', 'trim|max_length[100]');
-		$this->form_validation->set_rules('no_rekening', 'No. Rekening', 'trim|max_length[50]');
-		$this->form_validation->set_rules('nama_pemilik_rekening', 'Nama Pemilik Rekening', 'trim|max_length[150]');
 	}
 }

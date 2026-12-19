@@ -41,19 +41,20 @@
 					<textarea name="alamat" class="form-control" rows="3"><?= html_escape($company->alamat ?? set_value('alamat')) ?></textarea>
 				</div>
 				<div class="col-12">
-					<h6 class="mb-0 mt-2"><i class="bi bi-bank"></i> Rekening Bank</h6>
-				</div>
-				<div class="col-md-4">
-					<label class="form-label">Nama Bank</label>
-					<input type="text" name="nama_bank" class="form-control" maxlength="100" placeholder="mis. BCA / Mandiri / BRI" value="<?= html_escape($company->nama_bank ?? set_value('nama_bank')) ?>">
-				</div>
-				<div class="col-md-4">
-					<label class="form-label">No. Rekening</label>
-					<input type="text" name="no_rekening" class="form-control" maxlength="50" value="<?= html_escape($company->no_rekening ?? set_value('no_rekening')) ?>">
-				</div>
-				<div class="col-md-4">
-					<label class="form-label">Nama Pemilik Rekening</label>
-					<input type="text" name="nama_pemilik_rekening" class="form-control" maxlength="150" placeholder="Atas nama" value="<?= html_escape($company->nama_pemilik_rekening ?? set_value('nama_pemilik_rekening')) ?>">
+					<h6 class="mb-1 mt-2"><i class="bi bi-bank"></i> Rekening Bank</h6>
+					<div class="form-text mb-2">Bisa lebih dari satu. Rekening tujuan dipilih saat membuat order penjualan.</div>
+					<div id="rekList">
+						<?php foreach ($rekening as $r): ?>
+						<div class="row g-2 mb-2 rek-row">
+							<input type="hidden" name="rek_id[]" value="<?= (int) $r->id ?>">
+							<div class="col-md-3"><input type="text" name="rek_bank[]" class="form-control" maxlength="100" placeholder="Nama bank, mis. BCA" aria-label="Nama Bank" value="<?= html_escape($r->nama_bank) ?>"></div>
+							<div class="col-md-4"><input type="text" name="rek_no[]" class="form-control" maxlength="50" placeholder="No. rekening" aria-label="No. Rekening" value="<?= html_escape($r->no_rekening) ?>"></div>
+							<div class="col-md-4"><input type="text" name="rek_pemilik[]" class="form-control" maxlength="150" placeholder="Nama pemilik (atas nama)" aria-label="Nama Pemilik Rekening" value="<?= html_escape($r->nama_pemilik) ?>"></div>
+							<div class="col-md-1"><button type="button" class="btn btn-outline-danger hapus-rek" title="Hapus rekening"><i class="bi bi-x-lg"></i></button></div>
+						</div>
+						<?php endforeach; ?>
+					</div>
+					<button type="button" class="btn btn-sm btn-outline-secondary" id="tambahRek"><i class="bi bi-plus-lg"></i> Tambah Rekening</button>
 				</div>
 				<div class="col-12">
 					<div class="form-check form-switch">
@@ -74,3 +75,28 @@
 		</form>
 	</div>
 </div>
+
+<script>
+(function () {
+	var list = document.getElementById('rekList');
+
+	function kosongkan(row) {
+		row.querySelectorAll('input').forEach(function (i) { i.value = i.type === 'hidden' ? '0' : ''; });
+	}
+
+	document.getElementById('tambahRek').addEventListener('click', function () {
+		var row = list.querySelector('.rek-row').cloneNode(true);
+		kosongkan(row);
+		list.appendChild(row);
+		row.querySelector('[name="rek_bank[]"]').focus();
+	});
+
+	list.addEventListener('click', function (e) {
+		var btn = e.target.closest('.hapus-rek');
+		if (!btn) return;
+		var row = btn.closest('.rek-row');
+		if (list.querySelectorAll('.rek-row').length > 1) row.remove();
+		else kosongkan(row);
+	});
+})();
+</script>
